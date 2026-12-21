@@ -104,6 +104,12 @@
   .choice input { margin-top: 5px; accent-color: var(--board); width: 18px; height: 18px; }
   .choice .t { font-weight: 600; font-size: 16px; }
   .choice[data-on="true"] { background: #f1f7f3; }
+  .writing { border: none; border-top: 1.5px solid var(--rule-strong); margin: var(--s6) 0 0; padding: var(--s4) 0 0; }
+  .writing legend { font-family: var(--serif); font-weight: 700; font-size: 18px; padding-right: var(--s3); }
+  textarea.write { min-height: 150px; line-height: 1.7; }
+  .count { text-align: right; }
+  .count.short { color: var(--pen); }
+  .guide { margin: 0 0 var(--s2); }
   .late-note { margin-top: var(--s4); padding: var(--s3) var(--s4); border-left: 3px solid var(--pen); background: #fdf3f3; font-size: 14px; }
 
   /* 학생: 접수증 + 도장 */
@@ -196,6 +202,34 @@
   .modal { position: fixed; inset: 0; background: rgba(20, 38, 32, .5); display: flex; align-items: flex-start; justify-content: center;
     padding: 6vh var(--s4) var(--s4); z-index: 50; overflow-y: auto; }
   .modal-box { background: var(--sheet); border-radius: 6px; width: 100%; max-width: 580px; padding: var(--s6); border-top: 6px solid var(--board); }
+  .modal-box.wide { max-width: 860px; }
+  /* 수행평가 편집: 글 작성 양식, 채점 기준 */
+  .builder { margin-top: var(--s5); padding-top: var(--s4); border-top: 1.5px solid var(--rule-strong); }
+  .builder h3 { font-family: var(--serif); font-size: 18px; margin: 0; }
+  .builder .preset { width: auto; padding: 4px 8px; font-size: 14px; }
+  .qlist { list-style: none; margin: var(--s3) 0; padding: 0; display: grid; gap: var(--s3); }
+  .qcard { border: 1px solid var(--rule); border-left: 4px solid var(--board); border-radius: 4px; padding: var(--s3) var(--s4); background: #fbfcfb; }
+  .qcard .field { margin-top: var(--s3); }
+  .qcard .row { align-items: center; gap: var(--s1); }
+  .qno { font-family: var(--serif); font-size: 20px; font-weight: 700; color: var(--board); width: 28px; }
+  .qgrid { display: grid; grid-template-columns: 1fr 140px; gap: var(--s4); }
+  .qempty { padding: var(--s3) 0; }
+  textarea.mono-ish { min-height: 0; line-height: 1.6; background: #fff; }
+  /* 채점 */
+  .grade { margin-top: var(--s3); border: 1px solid var(--rule); border-radius: 4px; padding: var(--s3); background: #fbfcfb; }
+  .grade .row { align-items: center; gap: var(--s2); flex-wrap: wrap; }
+  .grade .score-in { width: 84px; }
+  .grade .crit { margin: var(--s2) 0 0; padding: 0; list-style: none; font-size: 13px; }
+  .grade .crit li { padding: 4px 0; border-top: 1px dashed var(--rule); }
+  .grade .crit b { font-variant-numeric: tabular-nums; }
+  .grade textarea { min-height: 64px; font-size: 14px; }
+  .ai-tag { font-size: 11px; font-weight: 700; color: #6a4bc4; border: 1px solid #cfc2f0; border-radius: 3px; padding: 0 5px; }
+  .score-tag { font-style: normal; font-size: 12px; font-weight: 700; color: var(--board); margin-left: 4px; font-variant-numeric: tabular-nums; }
+  @media (max-width: 720px) {
+    .qgrid { grid-template-columns: 1fr; gap: 0; }
+    .qcard .row .qno { flex: 1; }
+    .qcard .row input { flex-basis: 100%; order: 3; }
+  }
   .modal-actions { display: flex; justify-content: flex-end; gap: var(--s2); margin-top: var(--s5); }
   .hist { margin-top: var(--s5); }
   .hist h4 { font-size: 15px; margin: 0 0 var(--s2); padding-bottom: 6px; border-bottom: 1.5px solid var(--rule-strong); }
@@ -203,6 +237,20 @@
   .entry svg { width: 22px; height: 22px; margin-top: 2px; }
   .entry .when { font-size: 13px; color: var(--ink-soft); }
   .entry .latest { font-weight: 700; color: var(--ink); margin-right: 6px; }
+  .answers { margin-top: var(--s2); border-left: 3px solid var(--rule); padding-left: var(--s3); }
+  .qa + .qa { margin-top: var(--s3); }
+  .qa .q { font-weight: 600; font-size: 14px; }
+  .qa .desc { font-size: 14px; line-height: 1.7; }
+  .wlog { margin-top: var(--s2); font-size: 13px; color: var(--ink-soft); }
+  .wlog.alert { color: var(--pen); font-weight: 600; }
+  .pastes { margin-top: var(--s1); font-size: 13px; }
+  .pastes summary { cursor: pointer; color: var(--board); }
+  .paste { margin-top: var(--s2); padding: var(--s2) var(--s3); background: #fffbe0; border-radius: 4px; }
+  .paste-tag { font-style: normal; font-size: 11px; font-weight: 600; color: var(--pen); border: 1px solid #ecb9bc; border-radius: 3px; padding: 0 5px; margin-left: 4px; white-space: nowrap; }
+  .fb { display: flex; gap: var(--s2); margin-top: var(--s2); }
+  .fb input { flex: 1; min-width: 0; font-size: 14px; padding: 6px 10px; }
+  /* 피드백 표시: 빨간 펜으로 찍은 작은 점 */
+  .fb-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--pen); margin-left: 2px; vertical-align: 1px; }
 
   .toast { position: fixed; bottom: var(--s5); left: 50%; transform: translateX(-50%); background: var(--board); color: #fff; padding: 12px 20px;
     border-radius: 6px; z-index: 60; font-size: 14px; max-width: calc(100vw - 32px); box-shadow: 0 8px 24px rgba(20, 38, 32, .25); }
@@ -249,7 +297,37 @@ const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const IS_DEMO = !CONFIG.SUPABASE_URL || !CONFIG.SUPABASE_KEY;
 const IS_TEACHER_VIEW = new URLSearchParams(location.search).has('teacher');
-const TYPE_LABEL = { file: '파일', link: '링크', both: '파일 또는 링크' };
+/* 파일·링크를 어떻게 받을지 (글 작성은 questions 문항으로 따로 정함) */
+const TYPE_LABEL = { file: '파일', link: '링크', both: '파일 또는 링크', none: '받지 않음' };
+const MAX_ANSWER = 5000;
+/* 글 작성 문항 하나: { q: 문항, guide: 쓰는 요령, template: 글 틀(학생 칸에 미리 들어감), min: 최소 글자 수 }
+   예전 형식(문항 글만 있는 문자열)도 그대로 읽는다 */
+const toQ = x => (typeof x === 'string' ? { q: x, guide: '', template: '', min: 0 }
+  : { q: String(x?.q || ''), guide: String(x?.guide || ''), template: String(x?.template || ''), min: Math.max(0, Math.floor(Number(x?.min) || 0)) });
+const qsOf = a => (Array.isArray(a?.questions) ? a.questions.map(toQ).filter(x => x.q) : []);
+/* 학생이 직접 쓴 글자 수: 글 틀 길이는 빼고 셈 */
+const writtenLen = (q, text) => Math.max(0, text.trim().length - q.template.trim().length);
+/* AI 채점을 쓸 수 있는 수행평가: 글 문항이 있고 만점이 정해져 있음 */
+const canGrade = a => !!a && qsOf(a).length > 0 && Number(a.max_score) > 0;
+const fmtScore = v => (v == null || v === '' ? '' : String(Math.round(Number(v) * 10) / 10));
+/* 학생·교사에게 보일 '무엇을 내는지' 설명. 예: "파일 + 글 작성" */
+function submitDesc(a) {
+  const parts = [];
+  if (a.submit_type !== 'none') parts.push(TYPE_LABEL[a.submit_type]);
+  if (qsOf(a).length) parts.push(`글 작성 ${qsOf(a).length}문항`);
+  return parts.join(' + ') || '없음';
+}
+/* 글 작성 기록 요약: 붙여넣기 횟수·글자 수·비율, 작성 시간 */
+function writingSummary(s) {
+  const log = Array.isArray(s.writing_log) ? s.writing_log : [];
+  const total = (s.answers || []).reduce((n, x) => n + (x.a || '').length, 0);
+  const pasted = log.reduce((n, l) => n + (l.pasted_chars || 0), 0);
+  const count = log.reduce((n, l) => n + (l.pastes?.length || 0), 0);
+  const minutes = Math.round(log.reduce((n, l) => n + (l.active_ms || 0), 0) / 60000);
+  const ratio = total ? Math.min(100, Math.round(pasted / total * 100)) : 0;
+  return { total, pasted, count, minutes, ratio, has: !!(s.answers && s.answers.length) };
+}
+const PASTE_ALERT = 30; /* 붙여넣기 비율이 이 값(%) 이상이면 현황판에 표시 */
 const app = $('#app');
 const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
 
@@ -305,10 +383,21 @@ function toast(msg, type = '') {
   clearTimeout(toast._t);
   toast._t = setTimeout(() => { t.className = 'toast hidden'; }, 3200);
 }
-function openModal(html) { $('#modal-box').innerHTML = html; $('#modal').classList.remove('hidden'); }
+function openModal(html, size = '') {
+  const box = $('#modal-box');
+  box.innerHTML = html;
+  box.classList.toggle('wide', size === 'wide');
+  $('#modal').classList.remove('hidden');
+  $('#modal').scrollTop = 0;
+}
 function closeModal() { $('#modal').classList.add('hidden'); $('#modal-box').innerHTML = ''; }
-$('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#modal').classList.contains('hidden')) closeModal(); });
+/* 넓은 편집 창은 바깥을 잘못 눌러 내용이 날아가지 않도록 바깥 클릭으로 닫지 않음 */
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal' && !$('#modal-box').classList.contains('wide')) closeModal(); });
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || $('#modal').classList.contains('hidden')) return;
+  if ($('#modal-box').classList.contains('wide') && !confirm('저장하지 않고 닫을까요?')) return;
+  closeModal();
+});
 
 /* 제출 내용 검사 (서버 함수 submit_assessment 와 같은 규칙) */
 function validateSubmission(a, c, p, hasFile) {
@@ -319,6 +408,17 @@ function validateSubmission(a, c, p, hasFile) {
   const name = (p.student_name || '').trim();
   if (!name || name.length > 20) throw new Error('이름을 확인해 주세요.');
   const link = (p.link_url || '').trim();
+  const qs = qsOf(a);
+  if (qs.length) {
+    const ans = p.answers || [];
+    if (ans.length !== qs.length) throw new Error('모든 문항에 답을 써 주세요.');
+    qs.forEach((q, i) => {
+      const t = ans[i].a || '';
+      if (!t.trim() || t.trim() === q.template.trim()) throw new Error(`${i + 1}번 문항에 답을 써 주세요.`);
+      if (t.length > MAX_ANSWER) throw new Error(`${i + 1}번 문항이 너무 깁니다. ${MAX_ANSWER}자까지 쓸 수 있습니다.`);
+      if (writtenLen(q, t) < q.min) throw new Error(`${i + 1}번 문항은 ${q.min}자 이상 써 주세요. 지금 ${writtenLen(q, t)}자입니다.`);
+    });
+  }
   if (a.submit_type === 'file' && !hasFile) throw new Error('파일을 첨부해 주세요.');
   if (a.submit_type === 'link' && !link) throw new Error('링크를 입력해 주세요.');
   if (a.submit_type === 'both' && !hasFile && !link) throw new Error('파일이나 링크 중 하나는 제출해 주세요.');
@@ -330,7 +430,7 @@ function validateSubmission(a, c, p, hasFile) {
  * ===================================================================== */
 class DemoStore {
   constructor() {
-    this.key = 'suhang_demo_v2';
+    this.key = 'suhang_demo_v5';
     if (!localStorage.getItem(this.key)) this.reset();
   }
   _load() { return JSON.parse(localStorage.getItem(this.key)); }
@@ -345,16 +445,34 @@ class DemoStore {
     [
       ['엔트리로 만드는 나만의 게임', '엔트리 작품의 공유 링크를 제출하세요.', now - 10 * day, 'link', false, null],
       ['우리 반 데이터 분석 보고서', '설문 데이터를 분석한 보고서 파일(PDF, 한글, 워드)을 올리세요.', now + 3 * day, 'file', true, null],
-      ['피지컬 컴퓨팅 프로젝트', '작품 시연 영상 링크 또는 설계 파일을 제출하세요.', now + 20 * day, 'both', true, '한빛중학교'],
-    ].forEach(([title, description, due, submit_type, is_open, school], i) => db.assessments.push({
+      ['피지컬 컴퓨팅 프로젝트', '작품 시연 영상 링크 또는 설계 파일을 제출하고, 공들인 부분을 짧게 써 주세요.', now + 20 * day, 'both', true, '한빛중학교',
+        ['작품에서 가장 공들인 부분은 무엇인가요?']],
+      ['프로젝트 성찰 일지', '이번 학기 프로젝트를 돌아보며 각 문항에 답해 주세요. 다른 곳에서 쓴 글을 붙여넣으면 기록이 남습니다.', now + 6 * day, 'none', true, null,
+        [{ q: '내가 만든 작품을 소개해 주세요.', guide: '무엇을, 왜 만들었는지 써 주세요.', template: '', min: 30 },
+          { q: '만들면서 어려웠던 점과 해결한 방법은 무엇인가요?', guide: '아래 틀을 채워 쓰세요.', template: '어려웠던 점: \n해결한 방법: \n배운 점: ', min: 40 },
+          { q: '다음에 더 해 보고 싶은 것은 무엇인가요?', guide: '', template: '', min: 10 }],
+        '- 작품 설명이 분명한가 (3점)\n- 어려움과 해결 과정을 구체적으로 썼는가 (4점)\n- 앞으로의 계획이 작품과 이어지는가 (3점)', 10],
+    ].forEach(([title, description, due, submit_type, is_open, school, questions = [], rubric = '', max_score = null], i) => db.assessments.push({
       id: id(), year, semester, school, title, description, due_at: new Date(due).toISOString(), submit_type, is_open,
-      sort_order: i + 1, created_at: new Date().toISOString(),
+      questions, rubric, max_score, sort_order: i + 1, created_at: new Date().toISOString(),
     }));
+    const sampleAnswers = [
+      '버튼을 누르면 LED 색이 바뀌는 무드등을 만들었습니다. 밝기 센서 값에 따라 자동으로 켜지게 했습니다.',
+      '센서 값이 들쭉날쭉해서 처음에는 계속 깜빡였습니다. 평균을 내서 해결했습니다.',
+      '스마트폰으로 색을 바꾸는 기능을 넣어 보고 싶습니다.',
+    ];
+    const fakeLog = (answers, heavy) => answers.map(x => {
+      const pasted = heavy ? Math.round(x.a.length * (0.6 + rnd() * 0.4)) : (rnd() < 0.2 ? Math.round(x.a.length * rnd() * 0.3) : 0);
+      return {
+        active_ms: Math.round((heavy ? 0.4 : 3 + rnd() * 6) * 60000), pasted_chars: pasted, final_len: x.a.length,
+        pastes: pasted ? [{ at: new Date().toISOString(), len: pasted, text: x.a.slice(0, pasted) }] : [],
+      };
+    });
     let seed = 7;
     const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const sur = '김이박최정강조윤장임한오서신권'.split('');
     const given = ['민준', '서연', '도윤', '서윤', '하준', '지우', '예준', '하은', '시우', '지민', '주원', '수아', '지호', '지유', '준우', '채원', '현우', '다은', '건우', '소율'];
-    const rates = [0.9, 0.45, 0.06];
+    const rates = [0.9, 0.45, 0.06, 0.5];
     for (const c of db.classes) {
       for (let no = 1; no <= c.student_count; no++) {
         const name = sur[Math.floor(rnd() * sur.length)] + given[Math.floor(rnd() * given.length)];
@@ -362,12 +480,21 @@ class DemoStore {
           if (!appliesTo(a, c) || rnd() > rates[ai]) return;
           const due = Date.parse(a.due_at);
           const t = ai === 0 ? due - rnd() * 6 * day + (rnd() < 0.12 ? 2 * day : 0) : now - rnd() * 4 * day;
+          const hasLink = a.submit_type === 'link' || a.submit_type === 'both';
+          const hasFile = a.submit_type === 'file' || a.submit_type === 'both';
+          const answers = qsOf(a).map((q, qi) => ({ q: q.q, a: sampleAnswers[(qi + no) % 3] }));
           db.submissions.push({
             id: id(), assessment_id: a.id, class_id: c.id, student_no: no, student_name: name,
-            link_url: a.submit_type !== 'file' ? 'https://playentry.org/project/demo' + no : null, memo: null,
-            file_path: a.submit_type !== 'link' ? 'demo/보고서.pdf' : null, file_name: a.submit_type !== 'link' ? `${name}_보고서.pdf` : null,
-            file_size: a.submit_type !== 'link' ? 300000 + Math.floor(rnd() * 900000) : null,
+            link_url: hasLink ? 'https://playentry.org/project/demo' + no : null, memo: null,
+            file_path: hasFile ? 'demo/보고서.pdf' : null, file_name: hasFile ? `${name}_보고서.pdf` : null,
+            file_size: hasFile ? 300000 + Math.floor(rnd() * 900000) : null,
+            answers: answers.length ? answers : null,
+            writing_log: answers.length ? fakeLog(answers, rnd() < 0.15) : null,
             submitted_at: new Date(t).toISOString(),
+            ...(ai === 0 && rnd() < 0.25 ? {
+              feedback: ['게임 규칙이 분명해서 좋아요. 점수 표시를 추가해 보세요.', '반복문을 잘 활용했어요.', '시작 화면 안내가 있으면 더 좋겠어요.'][Math.floor(rnd() * 3)],
+              feedback_at: new Date(t + day).toISOString(),
+            } : {}),
           });
         });
       }
@@ -414,6 +541,13 @@ class DemoStore {
   }
   async listSubmissions(ids) { const set = new Set(ids); return this._load().submissions.filter(s => set.has(s.assessment_id)); }
   async deleteSubmission(s) { const db = this._load(); db.submissions = db.submissions.filter(x => x.id !== s.id); this._save(db); }
+  async updateFeedback(id, feedback) {
+    const db = this._load();
+    const feedback_at = feedback ? new Date().toISOString() : null;
+    db.submissions = db.submissions.map(s => (s.id === id ? { ...s, feedback, feedback_at } : s));
+    this._save(db);
+    return { feedback, feedback_at };
+  }
   async deleteYearSubmissions(year) {
     const db = this._load();
     const ids = new Set(db.assessments.filter(a => a.year === year).map(a => a.id));
@@ -431,11 +565,41 @@ class DemoStore {
       id: db.seq++, assessment_id: a.id, class_id: c.id, student_no: p.student_no, student_name: p.student_name.trim(),
       link_url: (p.link_url || '').trim() || null, memo: (p.memo || '').trim().slice(0, 500) || null,
       file_path: file ? 'demo/' + file.name : null, file_name: file ? file.name : null, file_size: file ? file.size : null,
+      answers: qsOf(a).length ? qsOf(a).map((q, i) => ({ q: q.q, a: p.answers[i].a })) : null,
+      writing_log: qsOf(a).length ? p.writing_log : null,
       submitted_at: new Date().toISOString(),
     };
     db.submissions.push(row);
     this._save(db);
     return { id: row.id, submitted_at: row.submitted_at };
+  }
+  async saveScore(id, patch) {
+    const db = this._load();
+    db.submissions = db.submissions.map(s => (s.id === id ? { ...s, ...patch } : s));
+    this._save(db);
+  }
+  /* 데모 채점: Gemini를 부르지 않고 글 길이로 흉내만 냄 */
+  async grade(id) {
+    await new Promise(r => setTimeout(r, 500));
+    const db = this._load();
+    const s = db.submissions.find(x => x.id === id);
+    const a = db.assessments.find(x => x.id === s?.assessment_id);
+    if (!s || !canGrade(a) || !s.answers) throw new Error('채점할 글이 없습니다.');
+    const lines = (a.rubric || '').split('\n').map(l => l.replace(/^[-*\d.)\s]+/, '').trim()).filter(Boolean);
+    const total = s.answers.reduce((n, x) => n + x.a.length, 0);
+    const rate = Math.min(1, 0.45 + total / 400);
+    const crit = (lines.length ? lines : ['평가 기준']).map(name => {
+      const max = Number((name.match(/(\d+(?:\.\d+)?)\s*점/) || [])[1]) || a.max_score / (lines.length || 1);
+      return { name, max, score: Math.round(max * rate * 2) / 2, reason: '(데모) 글 길이로 흉내 낸 점수입니다.' };
+    });
+    const ai_score = Math.min(a.max_score, crit.reduce((n, c) => n + c.score, 0));
+    const res = {
+      ai_score, ai_detail: { criteria: crit }, ai_at: new Date().toISOString(),
+      ai_feedback: '(데모 피드백) 작품을 만든 이유가 잘 드러나요. 어려움을 해결한 과정을 한 문장 더 구체적으로 쓰면 더 좋아요.',
+    };
+    db.submissions = db.submissions.map(x => (x.id === id ? { ...x, ...res } : x));
+    this._save(db);
+    return res;
   }
   async fileUrl() { throw new Error('데모 모드에서는 파일을 실제로 저장하지 않습니다.'); }
   onChange(cb) { window.addEventListener('storage', e => { if (e.key === this.key) cb(); }); }
@@ -492,8 +656,9 @@ class SupaStore {
     this._ok(await this.sb.from('classes').delete().eq('id', id));
   }
   async saveAssessment(a) {
-    const { id, year, semester, school, title, description, due_at, submit_type, is_open, sort_order } = a;
-    const row = { year, semester, school: school || null, title, description, due_at, submit_type, is_open, sort_order };
+    const { id, year, semester, school, title, description, due_at, submit_type, is_open, sort_order, questions, rubric, max_score } = a;
+    const row = { year, semester, school: school || null, title, description, due_at, submit_type, is_open, sort_order,
+      questions: questions || [], rubric: rubric || '', max_score: max_score || null };
     this._ok(id ? await this.sb.from('assessments').update(row).eq('id', id) : await this.sb.from('assessments').insert(row));
   }
   async insertAssessments(list) { this._ok(await this.sb.from('assessments').insert(list)); }
@@ -547,9 +712,27 @@ class SupaStore {
       p_assessment_id: p.assessment_id, p_class_id: p.class_id, p_student_no: p.student_no,
       p_student_name: p.student_name, p_link_url: p.link_url || null, p_memo: p.memo || null,
       p_file_path: file_path, p_file_name: file ? file.name : null, p_file_size: file ? file.size : null,
+      p_answers: p.answers && p.answers.length ? p.answers.map(x => ({ a: x.a })) : null,
+      p_writing_log: p.writing_log || null,
     });
     if (error) throw new Error(error.message);
     return data[0];
+  }
+  async updateFeedback(id, feedback) {
+    const feedback_at = feedback ? new Date().toISOString() : null;
+    this._ok(await this.sb.from('submissions').update({ feedback, feedback_at }).eq('id', id));
+    return { feedback, feedback_at };
+  }
+  async saveScore(id, patch) { this._ok(await this.sb.from('submissions').update(patch).eq('id', id)); }
+  /* Gemini 채점: Edge Function 'grade' 가 키를 들고 대신 부름 (키는 이 파일에 없음) */
+  async grade(id) {
+    const { data, error } = await this.sb.functions.invoke('grade', { body: { submission_id: id } });
+    if (error) {
+      let msg = error.message;
+      try { msg = (await error.context.json()).error || msg; } catch (_) { /* 본문이 JSON이 아님 */ }
+      throw new Error('AI 채점 실패: ' + msg);
+    }
+    return data;
   }
   async fileUrl(s) {
     const { data, error } = await this.bucket.createSignedUrl(s.file_path, 600, { download: s.file_name || true });
@@ -631,12 +814,16 @@ function drawStudentForm() {
     <li><label class="choice" data-on="${x.id === S.aid}">
       <input type="radio" name="pick" ${x.id === S.aid ? 'checked' : ''} onchange="pickAssessment(${x.id})">
       <span class="grow"><span class="t">${esc(x.title)}</span><br>
-        <span class="soft">${fmtDate(x.due_at)} 마감, ${TYPE_LABEL[x.submit_type]}로 제출</span></span>
+        <span class="soft">${fmtDate(x.due_at)} 마감, 제출: ${submitDesc(x)}</span></span>
     </label></li>`).join('');
   let form = '';
   if (a) {
     const classes = S.classes.filter(c => c.year === a.year && (c.school || '') === S.school);
     const late = a.due_at && Date.now() > Date.parse(a.due_at);
+    const qs = qsOf(a);
+    const wantFile = a.submit_type === 'file' || a.submit_type === 'both';
+    const wantLink = a.submit_type === 'link' || a.submit_type === 'both';
+    initWriting(qs.length);
     form = `
     <form class="sheet" id="sform" onsubmit="submitStudent(event)" novalidate>
       <h2 class="title">${esc(a.title)}</h2>
@@ -654,11 +841,23 @@ function drawStudentForm() {
       </div>
       <div class="field"><label for="s-name">이름</label>
         <input type="text" id="s-name" class="line" maxlength="20" required autocomplete="off"></div>
-      ${a.submit_type !== 'link' ? `
+      ${qs.length ? `
+        <fieldset class="writing">
+          <legend>글 작성</legend>
+          <p class="hint">이 칸에 직접 써 주세요. 붙여넣기한 내용과 작성 시간은 선생님께 함께 전달됩니다.</p>
+          ${qs.map((q, i) => `
+            <div class="field"><label for="s-q-${i}">${i + 1}. ${esc(q.q)}</label>
+              ${q.guide ? `<div class="hint guide" id="s-g-${i}">${esc(q.guide)}</div>` : ''}
+              <textarea id="s-q-${i}" class="line write" maxlength="${MAX_ANSWER}" ${q.guide ? `aria-describedby="s-g-${i}"` : ''}
+                style="min-height:${Math.min(420, 150 + q.template.split('\n').length * 26)}px"
+                oninput="onWriteInput(${i}, this)" onpaste="onWritePaste(${i}, event)" ondrop="onWriteDrop(${i}, event)">${esc(q.template)}</textarea>
+              <div class="hint count" id="cnt-${i}" aria-live="off">${countText(q, q.template)}</div></div>`).join('')}
+        </fieldset>` : ''}
+      ${wantFile ? `
         <div class="field"><label for="s-file">파일${a.submit_type === 'both' ? ' <span class="soft">(파일과 링크 중 하나 이상)</span>' : ''}</label>
           <input type="file" id="s-file" class="line">
           <div class="hint">${CONFIG.MAX_FILE_MB}MB까지 올릴 수 있습니다.</div></div>` : ''}
-      ${a.submit_type !== 'file' ? `
+      ${wantLink ? `
         <div class="field"><label for="s-link">링크</label>
           <input type="url" id="s-link" class="line" placeholder="https://">
           <div class="hint">구글 문서나 엔트리 작품의 공유 링크를 붙여 넣으세요. 링크가 있는 사람 누구나 볼 수 있게 공유해야 합니다.</div></div>` : ''}
@@ -676,6 +875,38 @@ function drawStudentForm() {
     </section>${form}`;
 }
 
+/* ---------- 글 작성 기록: 붙여넣기, 작성 시간 ---------- */
+const W = { logs: [], dirty: false };
+function initWriting(n) {
+  W.logs = Array.from({ length: n }, () => ({ pastes: [], pasted_chars: 0, active_ms: 0, started_at: null, last: 0 }));
+  W.dirty = false;
+}
+function onWriteInput(i, el) {
+  const L = W.logs[i], now = Date.now();
+  if (!L.started_at) L.started_at = new Date(now).toISOString();
+  if (L.last) L.active_ms += Math.min(now - L.last, 30000); /* 30초 넘게 멈춘 시간은 30초까지만 셈 */
+  L.last = now;
+  W.dirty = true;
+  const q = qsOf(S.assessments.find(x => x.id === S.aid))[i];
+  const cnt = $('#cnt-' + i);
+  cnt.textContent = countText(q, el.value);
+  cnt.classList.toggle('short', !!q.min && writtenLen(q, el.value) < q.min);
+}
+/* 글자 수 안내: 최소 글자 수가 있으면 "35 / 최소 40자" */
+function countText(q, text) {
+  const n = writtenLen(q, text);
+  return q.min ? `${n} / 최소 ${q.min}자` : `${n}자`;
+}
+function logPaste(i, text) {
+  if (!text) return;
+  const L = W.logs[i];
+  L.pasted_chars += text.length;
+  if (L.pastes.length < 30) L.pastes.push({ at: new Date().toISOString(), len: text.length, text: text.slice(0, 500) });
+}
+function onWritePaste(i, e) { logPaste(i, (e.clipboardData || window.clipboardData)?.getData('text') || ''); }
+function onWriteDrop(i, e) { logPaste(i, e.dataTransfer?.getData('text') || ''); }
+window.addEventListener('beforeunload', e => { if (W.dirty) { e.preventDefault(); e.returnValue = ''; } });
+
 function fillNumbers() {
   const c = S.classes.find(x => x.id === Number($('#s-class').value));
   $('#s-no').innerHTML = c
@@ -692,7 +923,11 @@ async function submitStudent(ev) {
   const p = {
     assessment_id: a.id, class_id: c ? c.id : null, student_no: Number($('#s-no').value),
     student_name: $('#s-name').value, link_url: $('#s-link') ? $('#s-link').value.trim() : '', memo: $('#s-memo').value,
+    answers: qsOf(a).map((q, i) => ({ q: q.q, a: $('#s-q-' + i).value })),
   };
+  p.writing_log = W.logs.map((L, i) => ({
+    pastes: L.pastes, pasted_chars: L.pasted_chars, active_ms: L.active_ms, started_at: L.started_at, final_len: p.answers[i].a.length,
+  }));
   try {
     validateSubmission(a, c, p, !!file);
     if (file && file.size > CONFIG.MAX_FILE_MB * 1024 * 1024) throw new Error(`파일이 너무 큽니다. ${CONFIG.MAX_FILE_MB}MB 이하로 줄여 주세요.`);
@@ -702,7 +937,9 @@ async function submitStudent(ev) {
   btn.textContent = '제출하는 중입니다. 창을 닫지 마세요.';
   try {
     const r = await store.submit(p, file);
+    W.dirty = false;
     const late = isLate(r, a);
+    const chars = p.answers.reduce((n, x) => n + x.a.length, 0);
     $('#stu').innerHTML = `
       <section class="sheet receipt" aria-live="polite">
         <div class="stamp" aria-hidden="true">접수</div>
@@ -714,6 +951,7 @@ async function submitStudent(ev) {
           <dt>이름</dt><dd>${esc(p.student_name.trim())}</dd>
           ${file ? `<dt>파일</dt><dd>${esc(file.name)}</dd>` : ''}
           ${p.link_url ? `<dt>링크</dt><dd>${esc(p.link_url)}</dd>` : ''}
+          ${p.answers.length ? `<dt>글</dt><dd>${p.answers.length}문항, ${chars}자</dd>` : ''}
           <dt>제출 시각</dt><dd>${fmtDate(r.submitted_at, true)}</dd>
         </dl>
         <p class="hint" style="margin-top:var(--s4)">이 화면을 캡처해 두면 제출했다는 증거가 됩니다.</p>
@@ -730,7 +968,7 @@ async function submitStudent(ev) {
 /* =====================================================================
  * 교사 화면
  * ===================================================================== */
-const T = { term: currentTerm(), tab: 'board', classTab: 'all', school: 'all',years: [], classes: [], assessments: [], subs: [], flash: new Set(), listening: false, who: '' };
+const T = { term: currentTerm(), tab: 'board', classTab: 'all', school: 'all', grading: new Set(), years: [], classes: [], assessments: [], subs: [], flash: new Set(), listening: false, who: '' };
 const cellKey = (classId, no, aid) => `${classId}-${no}-${aid}`;
 
 async function renderTeacher() {
@@ -914,8 +1152,13 @@ function drawBoard() {
           const s = latest.get(cellKey(c.id, no, a.id));
           const st = s ? (isLate(s, a) ? 'late' : 'done') : 'none';
           const fresh = T.flash.has(cellKey(c.id, no, a.id)) ? 'fresh' : '';
-          const label = s ? `${st === 'late' ? '지각 제출' : '제출'} ${fmtShort(s.submitted_at)}` : '미제출';
-          const inner = s ? `${PEN[st]}<span>${fmtShort(s.submitted_at)}</span>` : '<span class="dash">·</span><span>미제출</span>';
+          const label = s ? `${st === 'late' ? '지각 제출' : '제출'} ${fmtShort(s.submitted_at)}${s.feedback ? ', 피드백 있음' : ''}` : '미제출';
+          const w = s ? writingSummary(s) : null;
+          const pasteTag = w && w.has && w.ratio >= PASTE_ALERT ? `<i class="paste-tag">붙여넣기 ${w.ratio}%</i>` : '';
+          const scoreTag = !s || !canGrade(a) ? '' : s.score != null ? `<i class="score-tag">${fmtScore(s.score)}점</i>`
+            : s.ai_at ? `<i class="ai-tag" title="AI 제안 점수, 아직 확인 전">AI ${fmtScore(s.ai_score)}</i>` : '';
+          const inner = s ? `${PEN[st]}<span>${fmtShort(s.submitted_at)}</span>${scoreTag}${s.feedback ? '<i class="fb-dot" aria-hidden="true"></i>' : ''}${pasteTag}`
+            : '<span class="dash">·</span><span>미제출</span>';
           return `<td><button class="mark ${st} ${fresh}" aria-label="${no}번 ${esc(a.title)} ${label}" onclick="openHistory(${c.id}, ${no})">${inner}</button></td>`;
         }).join('')}</tr>`;
     }).join('');
@@ -931,7 +1174,10 @@ function drawBoard() {
     ${ledger ? `<table class="ledger">${ledger}</table>` : '<div class="sheet empty">이 학교에 해당하는 수행평가가 없습니다.</div>'}
     <div class="index-tabs" role="tablist" aria-label="반 선택">${tabs}</div>
     <div class="roll-wrap">${body}</div>
-    <div class="legend"><span>${PEN.done} 제출</span><span>${PEN.late} 마감 뒤 제출</span><span>표시를 누르면 제출물과 이력이 열립니다</span></div>`;
+    <div class="legend"><span>${PEN.done} 제출</span><span>${PEN.late} 마감 뒤 제출</span>
+      <span><i class="fb-dot" aria-hidden="true"></i> 피드백 남김</span>
+      <span><i class="score-tag">8점</i> 확정 점수</span><span><i class="ai-tag">AI 8</i> AI 제안, 확인 전</span>
+      <span><i class="paste-tag">붙여넣기 %</i> 글의 ${PASTE_ALERT}% 이상을 붙여넣음</span><span>표시를 누르면 제출물과 이력이 열리고 피드백을 남길 수 있습니다</span></div>`;
 }
 
 function openHistory(classId, no) {
@@ -948,6 +1194,14 @@ function openHistory(classId, no) {
             ${s.file_path ? `<div><a href="#" onclick="downloadFile(${s.id}); return false">${esc(s.file_name)}</a> <span class="soft small">${fmtSize(s.file_size)}</span></div>` : ''}
             ${s.link_url ? `<div style="word-break:break-all">${isHttp(s.link_url) ? `<a href="${esc(s.link_url)}" target="_blank" rel="noopener noreferrer">${esc(s.link_url)}</a>` : esc(s.link_url)}</div>` : ''}
             ${s.memo ? `<div class="desc soft">“${esc(s.memo)}”</div>` : ''}
+            ${writingBlock(s)}
+            ${gradeBlock(s, a, classId, no)}
+            <form class="fb" onsubmit="saveFeedback(event, ${s.id}, ${classId}, ${no})">
+              <label class="sr-only" for="fb-${s.id}">교사 피드백</label>
+              <input id="fb-${s.id}" class="box" maxlength="200" placeholder="피드백 한 줄 (선생님만 보임)" value="${esc(s.feedback || '')}">
+              <button class="btn sm">${s.feedback ? '고치기' : '저장'}</button>
+            </form>
+            ${s.feedback_at ? `<div class="hint">${fmtDate(s.feedback_at, true)}에 남김</div>` : ''}
           </div>
           <button class="btn quiet sm" onclick="removeSubmission(${s.id}, ${classId}, ${no})">삭제</button>
         </div>`).join('') : '<p class="soft small" style="margin:var(--s2) 0 0">아직 제출하지 않았습니다.</p>'}
@@ -956,6 +1210,100 @@ function openHistory(classId, no) {
   openModal(`<h2 class="title">${esc(classLabel(c))} ${no}번 ${esc(latestName(classId, no))}</h2>
     <p class="soft">${termTitle()} 제출 이력</p>
     ${blocks}<div class="modal-actions"><button class="btn" onclick="closeModal()">닫기</button></div>`);
+}
+/* 제출 이력 창: 학생이 쓴 글 + 작성 기록 */
+function writingBlock(s) {
+  const w = writingSummary(s);
+  if (!w.has) return '';
+  const pastes = (s.writing_log || []).flatMap((l, i) => (l.pastes || []).map(p => ({ ...p, q: i + 1 })));
+  return `<div class="answers">
+      ${s.answers.map((x, i) => `<div class="qa"><div class="q">${i + 1}. ${esc(x.q)}</div><div class="desc">${esc(x.a)}</div></div>`).join('')}
+    </div>
+    <div class="wlog ${w.ratio >= PASTE_ALERT ? 'alert' : ''}">
+      글 ${w.total}자, 작성 시간 ${w.minutes ? `약 ${w.minutes}분` : '1분 미만'}.
+      ${w.count ? `붙여넣기 ${w.count}회, ${w.pasted}자 (전체의 ${w.ratio}%)` : '붙여넣기 없음'}
+    </div>
+    ${pastes.length ? `<details class="pastes"><summary>붙여넣은 내용 보기</summary>
+      ${pastes.map(p => `<div class="paste"><span class="soft small">${p.q}번 문항, ${fmtShort(p.at)}, ${p.len}자</span>
+        <div class="desc">${esc(p.text)}${p.len > 500 ? '…' : ''}</div></div>`).join('')}</details>` : ''}`;
+}
+/* 제출 이력 창: 점수와 AI 채점 */
+function gradeBlock(s, a, classId, no) {
+  if (!canGrade(a) || !s.answers) return '';
+  const crit = s.ai_detail?.criteria || [];
+  const busy = T.grading.has(s.id);
+  return `<div class="grade">
+    <div class="row">
+      <label for="sc-${s.id}"><b>점수</b></label>
+      <input id="sc-${s.id}" type="number" class="box score-in" min="0" max="${a.max_score}" step="0.5" value="${fmtScore(s.score)}" placeholder="-">
+      <span class="soft">/ ${a.max_score}점</span>
+      ${s.ai_at ? `<span class="ai-tag">AI 제안 ${fmtScore(s.ai_score)}점</span>
+        ${String(fmtScore(s.score)) !== String(fmtScore(s.ai_score)) ? `<button class="btn quiet sm" onclick="$('#sc-${s.id}').value='${fmtScore(s.ai_score)}'">AI 점수 넣기</button>` : ''}` : ''}
+      <span class="grow"></span>
+      <button class="btn sm" ${busy ? 'disabled' : ''} onclick="runGrade(${s.id}, ${classId}, ${no})">${busy ? '채점하는 중' : s.ai_at ? 'AI로 다시 채점' : 'Gemini로 채점'}</button>
+    </div>
+    ${crit.length ? `<ul class="crit">${crit.map(c => `<li><b>${fmtScore(c.score)} / ${fmtScore(c.max)}</b> ${esc(c.name)}<br><span class="soft">${esc(c.reason)}</span></li>`).join('')}</ul>` : ''}
+    ${s.ai_at || s.ai_feedback ? `<div class="field" style="margin-top:var(--s3)"><label for="af-${s.id}">학생에게 줄 피드백 <span class="soft">(AI 초안, 고쳐 쓸 수 있음)</span></label>
+      <textarea id="af-${s.id}" class="line" maxlength="2000">${esc(s.ai_feedback || '')}</textarea></div>` : ''}
+    <div class="row" style="margin-top:var(--s2)">
+      <span class="hint grow">${s.ai_at ? `AI 채점 ${fmtDate(s.ai_at, true)}. 참고용이니 확인 후 점수를 저장하세요.` : '점수를 직접 적거나 AI 채점을 먼저 받아 보세요.'}</span>
+      <button class="btn sm main" onclick="saveGrade(${s.id}, ${classId}, ${no})">점수 저장</button></div>
+  </div>`;
+}
+async function runGrade(id, classId, no) {
+  T.grading.add(id);
+  openHistory(classId, no);
+  try {
+    const r = await store.grade(id);
+    T.subs = T.subs.map(s => (s.id === id ? { ...s, ...r } : s));
+    toast('AI 채점을 마쳤습니다. 점수를 확인하고 저장하세요.');
+  } catch (e) { toast(e.message, 'err'); }
+  T.grading.delete(id);
+  if (!$('#modal').classList.contains('hidden')) openHistory(classId, no);
+  drawBoard();
+}
+async function saveGrade(id, classId, no) {
+  const s = T.subs.find(x => x.id === id), a = T.assessments.find(x => x.id === s.assessment_id);
+  const v = $('#sc-' + id).value.trim();
+  const score = v === '' ? null : Number(v);
+  if (score != null && !(score >= 0 && score <= a.max_score)) return toast(`점수는 0에서 ${a.max_score} 사이로 적어 주세요.`, 'err');
+  const patch = { score };
+  if ($('#af-' + id)) patch.ai_feedback = $('#af-' + id).value.trim().slice(0, 2000) || null;
+  try {
+    await store.saveScore(id, patch);
+    T.subs = T.subs.map(x => (x.id === id ? { ...x, ...patch } : x));
+    openHistory(classId, no); drawBoard();
+    toast(score == null ? '점수를 지웠습니다.' : `${fmtScore(score)}점으로 저장했습니다.`);
+  } catch (e) { toast(e.message, 'err'); }
+}
+/* 수행평가 하나의 아직 AI 채점하지 않은 최신 제출을 차례로 채점 */
+async function gradeAll(aid) {
+  const a = T.assessments.find(x => x.id === aid);
+  const todo = [...latestMap().values()].filter(s => s.assessment_id === aid && s.answers && !s.ai_at);
+  if (!todo.length) return toast('새로 채점할 제출이 없습니다.');
+  if (!confirm(`‘${a.title}’ 제출 ${todo.length}건을 Gemini로 채점합니다.\n학생 글과 평가 기준만 보내고 이름·반·번호는 보내지 않습니다.\n점수는 확인 전까지 ‘AI 제안’으로만 남습니다.`)) return;
+  let done = 0;
+  for (const s of todo) {
+    toast(`AI 채점 중 ${done + 1} / ${todo.length}`);
+    try {
+      const r = await store.grade(s.id);
+      T.subs = T.subs.map(x => (x.id === s.id ? { ...x, ...r } : x));
+      done++;
+    } catch (e) { toast(`${done}건 채점 후 멈췄습니다. ${e.message}`, 'err'); break; }
+  }
+  if (done === todo.length) toast(`${done}건을 채점했습니다. 현황판에서 학생별로 확인하세요.`);
+  drawAssess();
+}
+async function saveFeedback(ev, id, classId, no) {
+  ev.preventDefault();
+  const text = $('#fb-' + id).value.trim().slice(0, 200) || null;
+  try {
+    const r = await store.updateFeedback(id, text);
+    T.subs = T.subs.map(s => (s.id === id ? { ...s, ...r } : s));
+    openHistory(classId, no);
+    drawBoard();
+    toast(text ? '피드백을 저장했습니다.' : '피드백을 지웠습니다.');
+  } catch (e) { toast(e.message, 'err'); }
 }
 async function downloadFile(id) {
   const s = T.subs.find(x => x.id === id);
@@ -974,16 +1322,21 @@ async function removeSubmission(id, classId, no) {
 
 /* ---------- 수행평가 관리 ---------- */
 function drawAssess() {
+  const latest = latestMap();
   const items = T.assessments.map(a => `
     <li>
       <span class="ord">${a.sort_order}</span>
       <div class="grow">
         <span class="t">${esc(a.title)}</span><span class="state ${a.is_open ? 'open' : 'closed'}">${a.is_open ? '받는 중' : '닫힘'}</span>
         <span class="state school">${esc(a.school || '모든 학교')}</span>
-        <div class="soft small">${fmtDate(a.due_at, true)} 마감, ${TYPE_LABEL[a.submit_type]}로 제출</div>
+        <div class="soft small">${fmtDate(a.due_at, true)} 마감, 제출: ${submitDesc(a)}${a.max_score ? `, ${a.max_score}점 만점` : ''}</div>
         ${a.description ? `<div class="soft small desc" style="margin-top:4px">${esc(a.description)}</div>` : ''}
       </div>
       <div class="row">
+        ${canGrade(a) ? (() => {
+          const left = [...latest.values()].filter(s => s.assessment_id === a.id && s.answers && !s.ai_at).length;
+          return `<button class="btn sm" ${left ? '' : 'disabled'} onclick="gradeAll(${a.id})">${left ? `AI 채점 ${left}건` : 'AI 채점 완료'}</button>`;
+        })() : ''}
         <button class="btn sm" onclick="toggleOpen(${a.id})">${a.is_open ? '제출 닫기' : '제출 열기'}</button>
         <button class="btn sm" onclick="editAssessment(${a.id})">수정</button>
         <button class="btn quiet sm" onclick="removeAssessment(${a.id})">삭제</button>
@@ -1000,7 +1353,7 @@ function drawAssess() {
 }
 function editAssessment(id) {
   const a = T.assessments.find(x => x.id === id) || {
-    title: '', description: '', due_at: null, submit_type: 'both', is_open: false, sort_order: T.assessments.length + 1, school: null,
+    title: '', description: '', due_at: null, submit_type: 'both', is_open: false, sort_order: T.assessments.length + 1, school: null, questions: [],
   };
   const schools = schoolsOf(T.classes).filter(Boolean);
   if (a.school && !schools.includes(a.school)) schools.push(a.school);
@@ -1014,21 +1367,121 @@ function editAssessment(id) {
     <div class="field"><label for="f-desc">학생에게 보일 안내</label><textarea id="f-desc" class="line">${esc(a.description)}</textarea></div>
     <div class="split">
       <div class="field"><label for="f-due">마감 일시</label><input type="datetime-local" id="f-due" class="line" value="${toLocalInput(a.due_at)}"></div>
-      <div class="field"><label for="f-type">제출 방식</label><select id="f-type" class="line">
+      <div class="field"><label for="f-type">파일·링크 받기</label><select id="f-type" class="line">
         ${Object.entries(TYPE_LABEL).map(([k, v]) => `<option value="${k}" ${a.submit_type === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
     </div>
+    <section class="builder" aria-labelledby="qb-title">
+      <div class="head-row"><h3 class="grow" id="qb-title">글 작성 양식</h3>
+        <label class="soft small" for="f-preset">양식 불러오기</label>
+        <select id="f-preset" class="box preset" onchange="applyPreset(this.value); this.value=''">
+          <option value="">고르기</option>${Object.keys(PRESETS).map(k => `<option>${esc(k)}</option>`).join('')}</select></div>
+      <p class="hint">문항마다 학생이 앱 안에서 직접 글을 씁니다. 붙여넣기와 작성 시간이 기록됩니다. 문항이 없으면 글은 받지 않습니다.</p>
+      <ol id="qlist" class="qlist"></ol>
+      <button type="button" class="btn sm" onclick="addQ()">문항 추가</button>
+    </section>
+    <section class="builder" aria-labelledby="rb-title">
+      <h3 id="rb-title">채점 기준 <span class="soft">(선택)</span></h3>
+      <div class="split">
+        <div class="field"><label for="f-max">만점</label>
+          <input type="number" id="f-max" class="line" min="1" max="1000" step="1" value="${a.max_score || ''}" placeholder="예: 10"></div>
+        <div class="field"><span class="label">AI 채점</span>
+          <p class="hint" style="margin-top:6px">문항과 만점이 있으면 제출물마다 Gemini로 채점할 수 있습니다. 점수는 나중에 고칠 수 있습니다.</p></div>
+      </div>
+      <div class="field"><label for="f-rubric">평가 기준</label>
+        <textarea id="f-rubric" class="line" rows="5" maxlength="3000" placeholder="- 작품 설명이 분명한가 (3점)&#10;- 문제 해결 과정을 구체적으로 썼는가 (4점)&#10;- 맞춤법과 문장이 자연스러운가 (3점)">${esc(a.rubric || '')}</textarea>
+        <div class="hint">한 줄에 한 항목, 항목마다 배점을 적으면 AI가 항목별 점수와 이유를 함께 줍니다. 학생 화면에는 보이지 않습니다.</div></div>
+    </section>
     <div class="split">
       <div class="field"><label for="f-order">순서</label><input type="number" id="f-order" class="line" min="0" value="${a.sort_order}"></div>
       <div class="field"><span class="label">제출 상태</span><label><input type="checkbox" id="f-open" ${a.is_open ? 'checked' : ''}> 지금 제출 받기</label></div>
     </div>
     <div class="modal-actions"><button class="btn quiet" onclick="closeModal()">취소</button>
-      <button class="btn main" onclick="saveAssessmentForm(${id || 'null'})">저장</button></div>`);
+      <button class="btn main" onclick="saveAssessmentForm(${id || 'null'})">저장</button></div>`, 'wide');
+  F.qs = qsOf(a);
+  drawQs();
   $('#f-title').focus();
 }
+
+/* ---------- 글 작성 양식 만들기 ---------- */
+const F = { qs: [] };
+const MAX_QS = 10;
+const PRESETS = {
+  '성찰 일지': [
+    { q: '내가 만든 작품을 소개해 주세요.', guide: '무엇을, 왜 만들었는지 써 주세요.', template: '', min: 50 },
+    { q: '만들면서 어려웠던 점과 해결한 방법은 무엇인가요?', guide: '아래 틀을 채워 쓰세요.', template: '어려웠던 점: \n해결한 방법: \n배운 점: ', min: 80 },
+    { q: '다음에 더 해 보고 싶은 것은 무엇인가요?', guide: '', template: '', min: 30 },
+  ],
+  '보고서 (서론·본론·결론)': [
+    { q: '보고서를 써 주세요.', guide: '틀의 각 부분을 채워 주세요. 조사한 자료는 출처를 함께 적습니다.', template: '1. 주제와 고른 이유\n\n\n2. 조사하고 분석한 내용\n\n\n3. 결론과 느낀 점\n\n\n출처: ', min: 300 },
+  ],
+  '프로젝트 설명서': [
+    { q: '작품 이름과 한 줄 소개', guide: '', template: '작품 이름: \n한 줄 소개: ', min: 15 },
+    { q: '작품이 어떻게 동작하나요?', guide: '입력, 처리, 출력 순서로 설명해 보세요.', template: '입력: \n처리: \n출력: ', min: 80 },
+    { q: '더 고치고 싶은 점은 무엇인가요?', guide: '', template: '', min: 30 },
+  ],
+  '주장하는 글': [
+    { q: '주제에 대한 나의 생각을 써 주세요.', guide: '근거는 두 개 이상, 예상되는 반론도 생각해 보세요.', template: '나의 주장: \n\n근거 1: \n\n근거 2: \n\n예상되는 반론과 나의 답: ', min: 200 },
+  ],
+};
+/* 화면의 입력값을 F.qs 에 옮겨 담음 (다시 그리기 전에 꼭 호출) */
+function readQs() {
+  F.qs = F.qs.map((_, i) => ({
+    q: $('#q-q-' + i).value.trim(), guide: $('#q-g-' + i).value.trim(),
+    template: $('#q-t-' + i).value.replace(/\s+$/, ''), min: Math.max(0, Math.floor(Number($('#q-m-' + i).value) || 0)),
+  }));
+}
+function drawQs() {
+  $('#qlist').innerHTML = F.qs.length ? F.qs.map((q, i) => `
+    <li class="qcard">
+      <div class="row"><span class="qno">${i + 1}</span>
+        <label class="sr-only" for="q-q-${i}">${i + 1}번 문항</label>
+        <input id="q-q-${i}" class="line grow" maxlength="200" placeholder="문항. 예: 만들면서 어려웠던 점은?" value="${esc(q.q)}">
+        <button type="button" class="btn quiet sm" ${i ? '' : 'disabled'} onclick="moveQ(${i}, -1)" aria-label="${i + 1}번 문항 위로">위로</button>
+        <button type="button" class="btn quiet sm" ${i < F.qs.length - 1 ? '' : 'disabled'} onclick="moveQ(${i}, 1)" aria-label="${i + 1}번 문항 아래로">아래로</button>
+        <button type="button" class="btn quiet sm" onclick="delQ(${i})" aria-label="${i + 1}번 문항 삭제">삭제</button></div>
+      <div class="qgrid">
+        <div class="field"><label for="q-g-${i}">쓰는 요령 <span class="soft">(선택, 문항 아래 작게 보임)</span></label>
+          <input id="q-g-${i}" class="line" maxlength="300" value="${esc(q.guide)}" placeholder="예: 3문장 이상, 예시를 들어 쓰세요."></div>
+        <div class="field"><label for="q-m-${i}">최소 글자 수</label>
+          <input id="q-m-${i}" type="number" class="line" min="0" max="${MAX_ANSWER}" value="${q.min || ''}" placeholder="없음"></div>
+      </div>
+      <div class="field"><label for="q-t-${i}">글 틀 <span class="soft">(선택, 학생 글상자에 미리 들어가는 내용)</span></label>
+        <textarea id="q-t-${i}" class="line mono-ish" rows="${Math.max(3, q.template.split('\n').length + 1)}" maxlength="2000"
+          placeholder="예:&#10;주장: &#10;근거 1: &#10;근거 2: ">${esc(q.template)}</textarea></div>
+    </li>`).join('') : '<li class="soft small qempty">문항이 없습니다. 글을 받으려면 문항을 추가하거나 양식을 불러오세요.</li>';
+}
+function addQ() {
+  readQs();
+  if (F.qs.length >= MAX_QS) return toast(`문항은 ${MAX_QS}개까지 만들 수 있습니다.`, 'err');
+  F.qs.push({ q: '', guide: '', template: '', min: 0 });
+  drawQs();
+  $('#q-q-' + (F.qs.length - 1)).focus();
+}
+function moveQ(i, d) { readQs(); [F.qs[i], F.qs[i + d]] = [F.qs[i + d], F.qs[i]]; drawQs(); }
+function delQ(i) {
+  readQs();
+  if ((F.qs[i].q || F.qs[i].template) && !confirm(`${i + 1}번 문항을 지울까요?`)) return;
+  F.qs.splice(i, 1); drawQs();
+}
+function applyPreset(name) {
+  if (!PRESETS[name]) return;
+  readQs();
+  if (F.qs.some(q => q.q) && !confirm(`지금 문항을 ‘${name}’ 양식으로 바꿀까요?`)) return;
+  F.qs = PRESETS[name].map(q => ({ ...q }));
+  drawQs();
+}
+
 async function saveAssessmentForm(id) {
   const title = $('#f-title').value.trim();
   if (!title) return toast('제목을 입력하세요.', 'err');
+  readQs();
+  const questions = F.qs.filter(q => q.q || q.template || q.guide);
+  if (questions.some(q => !q.q)) return toast('문항 글이 빈 칸이 있습니다. 문항을 쓰거나 지워 주세요.', 'err');
+  if ($('#f-type').value === 'none' && !questions.length) return toast('파일·링크를 받지 않으면 글 작성 문항을 하나 이상 만들어 주세요.', 'err');
+  const max = $('#f-max').value ? Math.floor(Number($('#f-max').value)) : null;
+  if (max != null && !(max >= 1 && max <= 1000)) return toast('만점은 1에서 1000 사이로 적어 주세요.', 'err');
   const row = {
+    questions, rubric: $('#f-rubric').value.trim(), max_score: max,
     id, year: T.term.year, semester: T.term.semester, school: $('#f-school').value || null, title, description: $('#f-desc').value.trim(),
     due_at: fromLocalInput($('#f-due').value), submit_type: $('#f-type').value, is_open: $('#f-open').checked,
     sort_order: Number($('#f-order').value) || 0,
@@ -1065,7 +1518,8 @@ async function doCopy() {
     if (!src.length) return toast(`${y}학년도 ${s}학기에는 수행평가가 없습니다.`, 'err');
     await store.insertAssessments(src.map(a => ({
       year: T.term.year, semester: T.term.semester, school: a.school || null, title: a.title, description: a.description,
-      due_at: null, submit_type: a.submit_type, is_open: false, sort_order: a.sort_order,
+      due_at: null, submit_type: a.submit_type, is_open: false, sort_order: a.sort_order, questions: qsOf(a),
+      rubric: a.rubric || '', max_score: a.max_score || null,
     })));
     closeModal(); await loadTerm(); drawAssess(); toast(`수행평가 ${src.length}개를 가져왔습니다.`);
   } catch (e) { toast(e.message, 'err'); }
@@ -1163,14 +1617,22 @@ async function copyLink(id) {
 function exportCsv() {
   const latest = latestMap();
   const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const head = ['학교', '학년', '반', '번호', '이름', ...T.assessments.flatMap(a => [a.title + ' 상태', a.title + ' 제출시각'])];
+  const head = ['학교', '학년', '반', '번호', '이름', ...T.assessments.flatMap(a => [a.title + ' 상태', a.title + ' 제출시각', a.title + ' 피드백',
+    ...(qsOf(a).length ? [a.title + ' 글자 수', a.title + ' 붙여넣기 비율'] : []),
+    ...(canGrade(a) ? [a.title + ` 점수(${a.max_score}점 만점)`, a.title + ' AI 제안 점수', a.title + ' 학생 피드백'] : [])])];
   const lines = [head.map(q).join(',')];
   for (const c of T.classes) {
     for (let no = 1; no <= c.student_count; no++) {
       const cols = T.assessments.flatMap(a => {
-        if (!appliesTo(a, c)) return ['해당 없음', ''];
+        const extra = (qsOf(a).length ? 2 : 0) + (canGrade(a) ? 3 : 0);
+        const blank = n => Array(n).fill('');
+        if (!appliesTo(a, c)) return ['해당 없음', ...blank(2 + extra)];
         const s = latest.get(cellKey(c.id, no, a.id));
-        return s ? [isLate(s, a) ? '지각' : '제출', new Date(s.submitted_at).toLocaleString('ko-KR')] : ['미제출', ''];
+        if (!s) return ['미제출', ...blank(2 + extra)];
+        const w = writingSummary(s);
+        return [isLate(s, a) ? '지각' : '제출', new Date(s.submitted_at).toLocaleString('ko-KR'), s.feedback || '',
+          ...(qsOf(a).length ? [w.total, w.has ? w.ratio + '%' : ''] : []),
+          ...(canGrade(a) ? [fmtScore(s.score), fmtScore(s.ai_score), s.ai_feedback || ''] : [])];
       });
       lines.push([c.school || '', c.grade, c.name, no, latestName(c.id, no), ...cols].map(q).join(','));
     }
