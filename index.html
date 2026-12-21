@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>수행평가 제출</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  /* ------------------------------------------------------------------
+   * 디자인 토큰: 출석부 종이 + 칠판 초록 + 빨간 펜 + 형광펜
+   * ------------------------------------------------------------------ */
+  :root {
+    --paper: #eef2ef;        /* 출석부 종이 (차가운 회녹색) */
+    --sheet: #ffffff;        /* 양식지 */
+    --board: #1e4d3f;        /* 칠판 초록 */
+    --board-ink: #e8f0ec;    /* 칠판 위 분필 글씨 */
+    --ink: #22302b;          /* 연필 글씨 */
+    --ink-soft: #5d6e67;
+    --rule: #cbd6d1;         /* 출석부 괘선 */
+    --rule-strong: #9fb2aa;
+    --pen: #d4202c;          /* 빨간 펜 (채점 표시) */
+    --highlight: #ffe45c;    /* 형광펜 */
+    --serif: "Gowun Batang", "Batang", serif;
+    --sans: "IBM Plex Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans);
+    font-size: 15px; line-height: 1.6; font-feature-settings: "tnum"; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  a { color: var(--board); text-underline-offset: 3px; }
+  .hidden { display: none !important; }
+  :focus-visible { outline: 3px solid var(--highlight); outline-offset: 2px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  .demo-note { background: var(--highlight); color: var(--ink); font-size: 13px; text-align: center; padding: 6px var(--s4); }
+
+  /* 칠판 띠 (머리말) */
+  .board { background: var(--board); color: var(--board-ink); }
+  .board .inner { max-width: 1180px; margin: 0 auto; padding: var(--s4) var(--s5); display: flex; align-items: center; gap: var(--s4); flex-wrap: wrap; }
+  .board .brand { font-family: var(--serif); font-weight: 700; font-size: 20px; letter-spacing: -0.01em; margin: 0; margin-right: auto; }
+  .board .brand small { font-family: var(--sans); font-weight: 400; font-size: 13px; opacity: .75; margin-left: var(--s2); }
+  .board select { background: transparent; color: var(--board-ink); border: 1px solid rgba(232, 240, 236, .35); border-radius: 4px; padding: 5px 28px 5px 10px; }
+  .board select option { color: var(--ink); }
+  .board .who { font-size: 13px; opacity: .75; }
+  .board .ghost { background: none; border: 1px solid rgba(232, 240, 236, .35); color: var(--board-ink); border-radius: 4px; padding: 5px 12px; cursor: pointer; font-size: 13px; }
+  .board .ghost:hover { background: rgba(255, 255, 255, .08); }
+  nav.menu { max-width: 1180px; margin: 0 auto; padding: 0 var(--s5); display: flex; gap: var(--s5); }
+  nav.menu button { background: none; border: none; color: var(--board-ink); opacity: .7; padding: var(--s2) 0 var(--s3); cursor: pointer; font-weight: 500; border-bottom: 3px solid transparent; }
+  nav.menu button[aria-current="page"] { opacity: 1; border-bottom-color: var(--highlight); }
+  nav.menu button:hover { opacity: 1; }
+
+  .page { max-width: 1180px; margin: 0 auto; padding: var(--s6) var(--s5) var(--s7); }
+  .page.slim { max-width: 620px; }
+
+  /* 양식지 */
+  .sheet { background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; padding: var(--s6); }
+  .sheet + .sheet { margin-top: var(--s5); }
+  h2.title { font-family: var(--serif); font-weight: 700; font-size: 26px; line-height: 1.3; letter-spacing: -0.02em; margin: 0 0 var(--s2); }
+  h3.sub { font-family: var(--serif); font-weight: 700; font-size: 19px; margin: 0 0 var(--s3); }
+  .soft { color: var(--ink-soft); font-size: 14px; }
+  .small { font-size: 13px; }
+  p { margin: 0 0 var(--s3); }
+
+  /* 버튼 */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: var(--sheet); border: 1px solid var(--rule-strong);
+    color: var(--ink); border-radius: 4px; padding: 8px 16px; cursor: pointer; font-weight: 500; white-space: nowrap; }
+  .btn:hover { border-color: var(--ink); }
+  .btn.main { background: var(--board); border-color: var(--board); color: #fff; }
+  .btn.main:hover { background: #173d32; }
+  .btn.quiet { border-color: transparent; background: none; color: var(--ink-soft); padding: 6px 8px; }
+  .btn.quiet:hover { color: var(--ink); }
+  .btn.warn { color: var(--pen); border-color: #ecb9bc; }
+  .btn.warn:hover { border-color: var(--pen); }
+  .btn.sm { padding: 4px 10px; font-size: 13px; }
+  .btn.wide { width: 100%; padding: 14px; font-size: 16px; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .row { display: flex; gap: var(--s3); align-items: center; flex-wrap: wrap; }
+  .grow { flex: 1; min-width: 0; }
+
+  /* 양식 입력: 괘선 위에 쓰는 느낌 */
+  .field { margin-top: var(--s5); }
+  .field > label, .field > .label { display: block; font-weight: 600; font-size: 14px; margin-bottom: var(--s1); }
+  .line, select.line, textarea.line { width: 100%; border: none; border-bottom: 1.5px solid var(--rule-strong); background: transparent;
+    padding: 8px 2px; border-radius: 0; font-size: 16px; }
+  .line:focus { outline: none; border-bottom-color: var(--board); box-shadow: 0 2px 0 var(--board); }
+  textarea.line { min-height: 72px; resize: vertical; border: 1.5px solid var(--rule); border-radius: 4px; padding: 10px; }
+  textarea.line:focus { border-color: var(--board); box-shadow: none; }
+  .box { width: 100%; border: 1px solid var(--rule-strong); border-radius: 4px; padding: 8px 10px; background: #fff; }
+  .box:focus { outline: none; border-color: var(--board); box-shadow: 0 0 0 3px rgba(30, 77, 63, .15); }
+  .hint { font-size: 13px; color: var(--ink-soft); margin-top: var(--s1); }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s5); }
+  input[type=file].line { font-size: 14px; padding: 10px 2px; }
+  input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--board); vertical-align: -3px; }
+
+  /* 학생: 수행평가 고르기 (라디오 목록) */
+  .choices { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
+  .choice { display: flex; gap: var(--s4); align-items: flex-start; padding: var(--s4) var(--s2); border-bottom: 1px solid var(--rule); cursor: pointer; }
+  .choice:hover { background: #f6f9f7; }
+  .choice input { margin-top: 5px; accent-color: var(--board); width: 18px; height: 18px; }
+  .choice .t { font-weight: 600; font-size: 16px; }
+  .choice[data-on="true"] { background: #f1f7f3; }
+  .late-note { margin-top: var(--s4); padding: var(--s3) var(--s4); border-left: 3px solid var(--pen); background: #fdf3f3; font-size: 14px; }
+
+  /* 학생: 접수증 + 도장 */
+  .receipt { position: relative; overflow: hidden; }
+  .receipt dl { display: grid; grid-template-columns: 88px 1fr; margin: var(--s5) 0 0; border-top: 1px solid var(--rule); }
+  .receipt dt, .receipt dd { padding: var(--s3) 0; border-bottom: 1px solid var(--rule); margin: 0; }
+  .receipt dt { color: var(--ink-soft); font-size: 14px; }
+  .receipt dd { font-weight: 600; word-break: break-all; }
+  .stamp { position: absolute; top: 22px; right: 22px; width: 96px; height: 96px; border: 4px solid var(--pen); border-radius: 50%;
+    color: var(--pen); display: grid; place-items: center; font-family: var(--serif); font-weight: 700; font-size: 26px;
+    transform: rotate(-12deg); opacity: .88; box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 5px var(--pen);
+    animation: stamp .45s cubic-bezier(.2, 1.6, .4, 1) both .15s; }
+  @keyframes stamp { from { transform: rotate(-12deg) scale(1.8); opacity: 0; } to { transform: rotate(-12deg) scale(1); opacity: .88; } }
+
+  /* 교사: 수행평가 장부 (요약) */
+  .ledger { width: 100%; border-collapse: collapse; background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; }
+  .ledger td { padding: var(--s4); border-bottom: 1px solid var(--rule); vertical-align: middle; }
+  .ledger tr:last-child td { border-bottom: none; }
+  .ledger .no { width: 56px; font-family: var(--serif); font-size: 22px; color: var(--ink-soft); text-align: center; }
+  .ledger .t { font-weight: 600; font-size: 16px; }
+  .ledger .count { text-align: right; white-space: nowrap; }
+  .ledger .count b { font-family: var(--serif); font-size: 28px; font-weight: 700; }
+  .ledger .gauge { width: 30%; min-width: 140px; }
+  .gauge-bar { height: 6px; background: #e3eae6; border-radius: 3px; overflow: hidden; }
+  .gauge-bar i { display: block; height: 100%; background: var(--board); }
+  .state { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 3px; margin-left: var(--s2); vertical-align: 2px; }
+  .state.open { background: #dcefe5; color: var(--board); }
+  .state.closed { background: #e6e9e8; color: var(--ink-soft); }
+  .state.school { background: none; border: 1px solid var(--rule-strong); color: var(--ink-soft); font-weight: 500; }
+
+  /* 교사: 학교 고르기 (겸임) */
+  .school-pick { display: inline-flex; border: 1px solid var(--rule-strong); border-radius: 4px; overflow: hidden; margin-bottom: var(--s4); background: var(--sheet); flex-wrap: wrap; }
+  .school-pick button { border: none; background: none; padding: 8px 18px; cursor: pointer; font-weight: 500; color: var(--ink-soft); }
+  .school-pick button + button { border-left: 1px solid var(--rule-strong); }
+  .school-pick button[aria-pressed="true"] { background: var(--board); color: #fff; }
+
+  /* 교사: 반 인덱스 탭 */
+  .index-tabs { display: flex; gap: 2px; flex-wrap: wrap; margin-top: var(--s6); padding-left: var(--s2); }
+  .index-tabs button { border: 1px solid var(--rule); border-bottom: none; background: #e2e9e5; padding: 8px 16px; border-radius: 6px 6px 0 0;
+    cursor: pointer; font-weight: 500; color: var(--ink-soft); position: relative; top: 1px; }
+  .index-tabs button[aria-selected="true"] { background: var(--sheet); color: var(--ink); font-weight: 700; }
+  .roll-wrap { background: var(--sheet); border: 1px solid var(--rule); border-radius: 0 6px 6px 6px; overflow-x: auto; }
+
+  /* 교사: 출석부 표 */
+  table.roll { border-collapse: collapse; width: 100%; }
+  .roll th, .roll td { border-bottom: 1px solid var(--rule); padding: 6px 14px; text-align: left; white-space: nowrap; }
+  .roll th { font-size: 13px; font-weight: 600; color: var(--ink-soft); background: #f7faf8; position: sticky; top: 0; border-bottom: 1.5px solid var(--rule-strong); }
+  .roll td + td, .roll th + th { border-left: 1px solid var(--rule); }
+  .roll .n { width: 52px; text-align: right; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+  .roll .name { min-width: 84px; font-weight: 500; }
+  .roll tfoot td { border-top: 1.5px solid var(--rule-strong); border-bottom: none; font-weight: 600; background: #f7faf8; }
+  .roll tbody tr:hover td { background: #f8fbf9; }
+  .roll a { font-weight: 600; }
+
+  /* 채점 표시 칸 */
+  .mark { display: inline-flex; align-items: center; gap: 8px; min-width: 128px; background: none; border: none; padding: 4px 6px; margin: -4px -6px;
+    cursor: pointer; text-align: left; border-radius: 3px; color: var(--ink-soft); font-size: 13px; }
+  .mark svg { width: 24px; height: 24px; flex: none; }
+  .mark.done, .mark.late { color: var(--ink); }
+  .mark.none .dash { width: 24px; text-align: center; color: var(--rule-strong); }
+  .mark:hover { background: #eef4f0; }
+  .mark.fresh { background: linear-gradient(transparent 20%, var(--highlight) 20%, var(--highlight) 85%, transparent 85%) no-repeat;
+    background-size: 100% 100%; animation: swipe .7s ease-out both; }
+  @keyframes swipe { from { background-size: 0% 100%; } to { background-size: 100% 100%; } }
+
+  .legend { display: flex; gap: var(--s5); align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--ink-soft); margin: var(--s3) 0 0; }
+  .legend span { display: inline-flex; align-items: center; gap: 4px; }
+  .legend svg { width: 18px; height: 18px; }
+  .live { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-soft); }
+  .live i { width: 8px; height: 8px; border-radius: 50%; background: #2f9e6b; box-shadow: 0 0 0 3px #d6efe2; }
+
+  .head-row { display: flex; align-items: flex-end; gap: var(--s4); flex-wrap: wrap; margin-bottom: var(--s4); }
+  .head-row h2 { margin: 0; }
+
+  /* 목록 (수행평가 관리) */
+  .list { list-style: none; margin: var(--s4) 0 0; padding: 0; border-top: 1px solid var(--rule); }
+  .list li { display: flex; gap: var(--s4); padding: var(--s4) 0; border-bottom: 1px solid var(--rule); align-items: flex-start; }
+  .list .ord { font-family: var(--serif); font-size: 22px; color: var(--ink-soft); width: 32px; text-align: center; line-height: 1.2; }
+  .list .t { font-weight: 600; font-size: 16px; }
+  .desc { white-space: pre-wrap; }
+
+  table.plain { border-collapse: collapse; width: 100%; }
+  .plain th, .plain td { padding: 8px 10px; border-bottom: 1px solid var(--rule); text-align: left; }
+  .plain th { font-size: 13px; color: var(--ink-soft); font-weight: 600; }
+
+  .empty { text-align: center; padding: var(--s7) var(--s4); color: var(--ink-soft); }
+  .empty .btn { margin-top: var(--s3); }
+
+  /* 제출 이력 (모달) */
+  .modal { position: fixed; inset: 0; background: rgba(20, 38, 32, .5); display: flex; align-items: flex-start; justify-content: center;
+    padding: 6vh var(--s4) var(--s4); z-index: 50; overflow-y: auto; }
+  .modal-box { background: var(--sheet); border-radius: 6px; width: 100%; max-width: 580px; padding: var(--s6); border-top: 6px solid var(--board); }
+  .modal-actions { display: flex; justify-content: flex-end; gap: var(--s2); margin-top: var(--s5); }
+  .hist { margin-top: var(--s5); }
+  .hist h4 { font-size: 15px; margin: 0 0 var(--s2); padding-bottom: 6px; border-bottom: 1.5px solid var(--rule-strong); }
+  .entry { padding: var(--s3) 0; border-bottom: 1px dashed var(--rule); display: grid; grid-template-columns: 28px 1fr auto; gap: 4px var(--s3); align-items: start; }
+  .entry svg { width: 22px; height: 22px; margin-top: 2px; }
+  .entry .when { font-size: 13px; color: var(--ink-soft); }
+  .entry .latest { font-weight: 700; color: var(--ink); margin-right: 6px; }
+
+  .toast { position: fixed; bottom: var(--s5); left: 50%; transform: translateX(-50%); background: var(--board); color: #fff; padding: 12px 20px;
+    border-radius: 6px; z-index: 60; font-size: 14px; max-width: calc(100vw - 32px); box-shadow: 0 8px 24px rgba(20, 38, 32, .25); }
+  .toast.err { background: var(--pen); }
+  .copyline { display: flex; gap: var(--s2); }
+  .copyline input { flex: 1; }
+
+  @media (max-width: 720px) {
+    .board .inner, nav.menu, .page { padding-left: var(--s4); padding-right: var(--s4); }
+    .page { padding-top: var(--s5); }
+    .sheet { padding: var(--s5) var(--s4); }
+    .split { grid-template-columns: 1fr; gap: 0; }
+    nav.menu { gap: var(--s4); overflow-x: auto; }
+    .ledger .gauge { display: none; }
+    .stamp { width: 72px; height: 72px; font-size: 20px; top: 16px; right: 16px; }
+    h2.title { font-size: 22px; padding-right: 0; }
+    .receipt h2.title { padding-right: 84px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true"><div class="modal-box" id="modal-box"></div></div>
+<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+<script>
+/* =====================================================================
+ * 설정: Supabase 프로젝트의 URL과 publishable(anon) 키를 넣으세요.
+ * 비워 두면 '데모 모드'로 동작합니다 (이 브라우저에만 저장).
+ * secret / service_role 키는 절대 넣지 마세요.
+ * ===================================================================== */
+const CONFIG = {
+  SUPABASE_URL: '',
+  SUPABASE_KEY: '',
+  BUCKET: 'submissions',
+  MAX_FILE_MB: 20,
+};
+
+/* ---------- 공통 도구 ---------- */
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const IS_DEMO = !CONFIG.SUPABASE_URL || !CONFIG.SUPABASE_KEY;
+const IS_TEACHER_VIEW = new URLSearchParams(location.search).has('teacher');
+const TYPE_LABEL = { file: '파일', link: '링크', both: '파일 또는 링크' };
+const app = $('#app');
+const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
+
+function fmtDate(iso, withYear = false) {
+  if (!iso) return '마감일 없음';
+  const d = new Date(iso);
+  const hm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  return `${withYear ? d.getFullYear() + '년 ' : ''}${d.getMonth() + 1}월 ${d.getDate()}일 (${WEEK[d.getDay()]}) ${hm}`;
+}
+function fmtShort(iso) {
+  const d = new Date(iso);
+  return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+function toLocalInput(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+const fromLocalInput = v => (v ? new Date(v).toISOString() : null);
+function fmtSize(b) {
+  if (!b) return '';
+  if (b < 1024 * 1024) return Math.max(1, Math.round(b / 1024)) + 'KB';
+  return (b / 1024 / 1024).toFixed(1) + 'MB';
+}
+function currentTerm() {
+  const d = new Date(), m = d.getMonth() + 1, y = d.getFullYear();
+  if (m >= 3 && m <= 8) return { year: y, semester: 1 };
+  if (m >= 9) return { year: y, semester: 2 };
+  return { year: y - 1, semester: 2 };
+}
+const isHttp = u => /^https?:\/\//i.test(u || '');
+const uuid = () => (crypto.randomUUID ? crypto.randomUUID()
+  : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }));
+/* 반 이름: withSchool 이면 학교명까지 붙임 (겸임 학교 구분) */
+const classLabel = (c, withSchool = true) => c ? `${withSchool && c.school ? c.school + ' ' : ''}${c.grade}학년 ${c.name}` : '-';
+const sortClasses = list => list.sort((a, b) => (a.school || '').localeCompare(b.school || '', 'ko') || a.grade - b.grade
+  || a.sort_order - b.sort_order || a.name.localeCompare(b.name, 'ko', { numeric: true }));
+const schoolsOf = classes => [...new Set(classes.map(c => c.school || ''))].sort((a, b) => a.localeCompare(b, 'ko'));
+/* 수행평가가 이 반(학교)에 해당하는지: school 이 비어 있으면 모든 학교 대상 */
+const appliesTo = (a, c) => !a.school || a.school === (c.school || '');
+const isLate = (sub, a) => !!(a && a.due_at && Date.parse(sub.submitted_at) > Date.parse(a.due_at));
+
+/* 빨간 펜 표시: 동그라미(제출), 세모(지각) */
+const PEN = {
+  done: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.5 3.2c4.9.2 8.6 3.9 8.3 8.9-.3 4.8-4.2 8.5-9 8.6-4.9.1-8.6-3.6-8.6-8.4 0-4.6 3.3-8.6 8.5-9.3 1.2-.1 2.6.1 3.6.5" fill="none" stroke="#d4202c" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  late: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6 21 19.6H3.2L12.3 3.9" fill="none" stroke="#d4202c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+};
+
+function toast(msg, type = '') {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.className = 'toast ' + type;
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { t.className = 'toast hidden'; }, 3200);
+}
+function openModal(html) { $('#modal-box').innerHTML = html; $('#modal').classList.remove('hidden'); }
+function closeModal() { $('#modal').classList.add('hidden'); $('#modal-box').innerHTML = ''; }
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#modal').classList.contains('hidden')) closeModal(); });
+
+/* 제출 내용 검사 (서버 함수 submit_assessment 와 같은 규칙) */
+function validateSubmission(a, c, p, hasFile) {
+  if (!a || !a.is_open) throw new Error('지금은 제출할 수 없는 수행평가입니다.');
+  if (!c || c.year !== a.year) throw new Error('반을 선택해 주세요.');
+  if (!appliesTo(a, c)) throw new Error('이 수행평가는 다른 학교 대상입니다. 학교를 확인해 주세요.');
+  if (!(p.student_no >= 1 && p.student_no <= c.student_count)) throw new Error('번호를 선택해 주세요.');
+  const name = (p.student_name || '').trim();
+  if (!name || name.length > 20) throw new Error('이름을 확인해 주세요.');
+  const link = (p.link_url || '').trim();
+  if (a.submit_type === 'file' && !hasFile) throw new Error('파일을 첨부해 주세요.');
+  if (a.submit_type === 'link' && !link) throw new Error('링크를 입력해 주세요.');
+  if (a.submit_type === 'both' && !hasFile && !link) throw new Error('파일이나 링크 중 하나는 제출해 주세요.');
+  if (link && !isHttp(link)) throw new Error('링크는 http:// 또는 https:// 로 시작해야 합니다.');
+}
+
+/* =====================================================================
+ * 데이터 계층 1: 데모 (localStorage)
+ * ===================================================================== */
+class DemoStore {
+  constructor() {
+    this.key = 'suhang_demo_v2';
+    if (!localStorage.getItem(this.key)) this.reset();
+  }
+  _load() { return JSON.parse(localStorage.getItem(this.key)); }
+  _save(db) { localStorage.setItem(this.key, JSON.stringify(db)); }
+  reset() {
+    const { year, semester } = currentTerm();
+    const db = { seq: 1, classes: [], assessments: [], submissions: [] };
+    const id = () => db.seq++;
+    for (let i = 1; i <= 4; i++) db.classes.push({ id: id(), year, school: '한빛중학교', grade: 1, name: `${i}반`, student_count: 25, sort_order: i });
+    for (let i = 1; i <= 2; i++) db.classes.push({ id: id(), year, school: '푸른중학교', grade: 2, name: `${i}반`, student_count: 22, sort_order: i });
+    const now = Date.now(), day = 86400000;
+    [
+      ['엔트리로 만드는 나만의 게임', '엔트리 작품의 공유 링크를 제출하세요.', now - 10 * day, 'link', false, null],
+      ['우리 반 데이터 분석 보고서', '설문 데이터를 분석한 보고서 파일(PDF, 한글, 워드)을 올리세요.', now + 3 * day, 'file', true, null],
+      ['피지컬 컴퓨팅 프로젝트', '작품 시연 영상 링크 또는 설계 파일을 제출하세요.', now + 20 * day, 'both', true, '한빛중학교'],
+    ].forEach(([title, description, due, submit_type, is_open, school], i) => db.assessments.push({
+      id: id(), year, semester, school, title, description, due_at: new Date(due).toISOString(), submit_type, is_open,
+      sort_order: i + 1, created_at: new Date().toISOString(),
+    }));
+    let seed = 7;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const sur = '김이박최정강조윤장임한오서신권'.split('');
+    const given = ['민준', '서연', '도윤', '서윤', '하준', '지우', '예준', '하은', '시우', '지민', '주원', '수아', '지호', '지유', '준우', '채원', '현우', '다은', '건우', '소율'];
+    const rates = [0.9, 0.45, 0.06];
+    for (const c of db.classes) {
+      for (let no = 1; no <= c.student_count; no++) {
+        const name = sur[Math.floor(rnd() * sur.length)] + given[Math.floor(rnd() * given.length)];
+        db.assessments.forEach((a, ai) => {
+          if (!appliesTo(a, c) || rnd() > rates[ai]) return;
+          const due = Date.parse(a.due_at);
+          const t = ai === 0 ? due - rnd() * 6 * day + (rnd() < 0.12 ? 2 * day : 0) : now - rnd() * 4 * day;
+          db.submissions.push({
+            id: id(), assessment_id: a.id, class_id: c.id, student_no: no, student_name: name,
+            link_url: a.submit_type !== 'file' ? 'https://playentry.org/project/demo' + no : null, memo: null,
+            file_path: a.submit_type !== 'link' ? 'demo/보고서.pdf' : null, file_name: a.submit_type !== 'link' ? `${name}_보고서.pdf` : null,
+            file_size: a.submit_type !== 'link' ? 300000 + Math.floor(rnd() * 900000) : null,
+            submitted_at: new Date(t).toISOString(),
+          });
+        });
+      }
+    }
+    this._save(db);
+  }
+  async getSession() { return sessionStorage.getItem('demo_teacher') ? { email: '데모 교사' } : null; }
+  async signIn() { sessionStorage.setItem('demo_teacher', '1'); }
+  async signOut() { sessionStorage.removeItem('demo_teacher'); }
+  async listYears() { const db = this._load(); return [...new Set([...db.classes, ...db.assessments].map(r => r.year))]; }
+  async listClasses(year) { return sortClasses(this._load().classes.filter(c => year == null || c.year === year)); }
+  async listAssessments(year, semester) {
+    return this._load().assessments.filter(a => a.year === year && a.semester === semester)
+      .sort((a, b) => a.sort_order - b.sort_order || a.id - b.id);
+  }
+  async listOpenAssessments() {
+    return this._load().assessments.filter(a => a.is_open).sort((a, b) => b.year - a.year || b.semester - a.semester || a.sort_order - b.sort_order);
+  }
+  async saveClass(c) { this._upsert('classes', c); }
+  async insertClasses(list) { const db = this._load(); list.forEach(c => db.classes.push({ ...c, id: db.seq++ })); this._save(db); }
+  async deleteClass(id) {
+    const db = this._load();
+    db.classes = db.classes.filter(c => c.id !== id);
+    db.submissions = db.submissions.filter(s => s.class_id !== id);
+    this._save(db);
+  }
+  async saveAssessment(a) { this._upsert('assessments', a); }
+  async insertAssessments(list) {
+    const db = this._load();
+    list.forEach(a => db.assessments.push({ ...a, id: db.seq++, created_at: new Date().toISOString() }));
+    this._save(db);
+  }
+  async deleteAssessment(id) {
+    const db = this._load();
+    db.assessments = db.assessments.filter(a => a.id !== id);
+    db.submissions = db.submissions.filter(s => s.assessment_id !== id);
+    this._save(db);
+  }
+  _upsert(table, row) {
+    const db = this._load();
+    if (row.id) db[table] = db[table].map(r => (r.id === row.id ? { ...r, ...row } : r));
+    else db[table].push({ ...row, id: db.seq++, created_at: new Date().toISOString() });
+    this._save(db);
+  }
+  async listSubmissions(ids) { const set = new Set(ids); return this._load().submissions.filter(s => set.has(s.assessment_id)); }
+  async deleteSubmission(s) { const db = this._load(); db.submissions = db.submissions.filter(x => x.id !== s.id); this._save(db); }
+  async deleteYearSubmissions(year) {
+    const db = this._load();
+    const ids = new Set(db.assessments.filter(a => a.year === year).map(a => a.id));
+    const before = db.submissions.length;
+    db.submissions = db.submissions.filter(s => !ids.has(s.assessment_id));
+    this._save(db);
+    return before - db.submissions.length;
+  }
+  async submit(p, file) {
+    const db = this._load();
+    const a = db.assessments.find(x => x.id === p.assessment_id);
+    const c = db.classes.find(x => x.id === p.class_id);
+    validateSubmission(a, c, p, !!file);
+    const row = {
+      id: db.seq++, assessment_id: a.id, class_id: c.id, student_no: p.student_no, student_name: p.student_name.trim(),
+      link_url: (p.link_url || '').trim() || null, memo: (p.memo || '').trim().slice(0, 500) || null,
+      file_path: file ? 'demo/' + file.name : null, file_name: file ? file.name : null, file_size: file ? file.size : null,
+      submitted_at: new Date().toISOString(),
+    };
+    db.submissions.push(row);
+    this._save(db);
+    return { id: row.id, submitted_at: row.submitted_at };
+  }
+  async fileUrl() { throw new Error('데모 모드에서는 파일을 실제로 저장하지 않습니다.'); }
+  onChange(cb) { window.addEventListener('storage', e => { if (e.key === this.key) cb(); }); }
+}
+
+/* =====================================================================
+ * 데이터 계층 2: Supabase
+ * ===================================================================== */
+class SupaStore {
+  constructor() {
+    this.sb = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_KEY);
+    this.bucket = this.sb.storage.from(CONFIG.BUCKET);
+  }
+  _ok({ data, error }) { if (error) throw new Error(error.message); return data; }
+  async getSession() {
+    const { data } = await this.sb.auth.getSession();
+    if (!data.session) return null;
+    const ok = this._ok(await this.sb.rpc('claim_teacher'));
+    if (!ok) { await this.sb.auth.signOut(); throw new Error('교사로 등록되지 않은 계정입니다.'); }
+    return { email: data.session.user.email };
+  }
+  async signIn(email, password) {
+    const { error } = await this.sb.auth.signInWithPassword({ email, password });
+    if (error) throw new Error('로그인 실패: 이메일 또는 비밀번호를 확인하세요.');
+  }
+  async signOut() { await this.sb.auth.signOut(); }
+  async listYears() {
+    const a = this._ok(await this.sb.from('assessments').select('year'));
+    const c = this._ok(await this.sb.from('classes').select('year'));
+    return [...new Set([...a, ...c].map(r => r.year))];
+  }
+  async listClasses(year) {
+    let q = this.sb.from('classes').select('*');
+    if (year != null) q = q.eq('year', year);
+    return sortClasses(this._ok(await q));
+  }
+  async listAssessments(year, semester) {
+    return this._ok(await this.sb.from('assessments').select('*').eq('year', year).eq('semester', semester)
+      .order('sort_order').order('id'));
+  }
+  async listOpenAssessments() {
+    return this._ok(await this.sb.from('assessments').select('*').eq('is_open', true)
+      .order('year', { ascending: false }).order('semester', { ascending: false }).order('sort_order'));
+  }
+  async saveClass(c) {
+    const { id, year, school, grade, name, student_count, sort_order } = c;
+    const row = { year, school, grade, name, student_count, sort_order };
+    this._ok(id ? await this.sb.from('classes').update(row).eq('id', id) : await this.sb.from('classes').insert(row));
+  }
+  async insertClasses(list) { this._ok(await this.sb.from('classes').insert(list)); }
+  async deleteClass(id) {
+    const subs = this._ok(await this.sb.from('submissions').select('file_path').eq('class_id', id).not('file_path', 'is', null));
+    await this._removeFiles(subs.map(s => s.file_path));
+    this._ok(await this.sb.from('classes').delete().eq('id', id));
+  }
+  async saveAssessment(a) {
+    const { id, year, semester, school, title, description, due_at, submit_type, is_open, sort_order } = a;
+    const row = { year, semester, school: school || null, title, description, due_at, submit_type, is_open, sort_order };
+    this._ok(id ? await this.sb.from('assessments').update(row).eq('id', id) : await this.sb.from('assessments').insert(row));
+  }
+  async insertAssessments(list) { this._ok(await this.sb.from('assessments').insert(list)); }
+  async deleteAssessment(id) {
+    await this._removeFolder(String(id));
+    this._ok(await this.sb.from('assessments').delete().eq('id', id));
+  }
+  async listSubmissions(ids) {
+    if (!ids.length) return [];
+    const all = [];
+    for (let from = 0; ; from += 1000) {
+      const rows = this._ok(await this.sb.from('submissions').select('*').in('assessment_id', ids)
+        .order('id').range(from, from + 999));
+      all.push(...rows);
+      if (rows.length < 1000) break;
+    }
+    return all;
+  }
+  async deleteSubmission(s) {
+    if (s.file_path) await this._removeFiles([s.file_path]);
+    this._ok(await this.sb.from('submissions').delete().eq('id', s.id));
+  }
+  async deleteYearSubmissions(year) {
+    const as = this._ok(await this.sb.from('assessments').select('id').eq('year', year));
+    if (!as.length) return 0;
+    for (const a of as) await this._removeFolder(String(a.id));
+    const { count, error } = await this.sb.from('submissions').delete({ count: 'exact' }).in('assessment_id', as.map(a => a.id));
+    if (error) throw new Error(error.message);
+    return count || 0;
+  }
+  async _removeFolder(folder) {
+    for (;;) {
+      const files = this._ok(await this.bucket.list(folder, { limit: 1000 }));
+      if (!files.length) break;
+      await this._removeFiles(files.map(f => `${folder}/${f.name}`));
+      if (files.length < 1000) break;
+    }
+  }
+  async _removeFiles(paths) {
+    for (let i = 0; i < paths.length; i += 500) this._ok(await this.bucket.remove(paths.slice(i, i + 500)));
+  }
+  async submit(p, file) {
+    let file_path = null;
+    if (file) {
+      const ext = (file.name.includes('.') ? file.name.split('.').pop() : '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 10);
+      file_path = `${p.assessment_id}/${uuid()}${ext ? '.' + ext : ''}`;
+      const { error } = await this.bucket.upload(file_path, file, { contentType: file.type || undefined, upsert: false });
+      if (error) throw new Error('파일 업로드에 실패했습니다: ' + error.message);
+    }
+    const { data, error } = await this.sb.rpc('submit_assessment', {
+      p_assessment_id: p.assessment_id, p_class_id: p.class_id, p_student_no: p.student_no,
+      p_student_name: p.student_name, p_link_url: p.link_url || null, p_memo: p.memo || null,
+      p_file_path: file_path, p_file_name: file ? file.name : null, p_file_size: file ? file.size : null,
+    });
+    if (error) throw new Error(error.message);
+    return data[0];
+  }
+  async fileUrl(s) {
+    const { data, error } = await this.bucket.createSignedUrl(s.file_path, 600, { download: s.file_name || true });
+    if (error) throw new Error(error.message);
+    return data.signedUrl;
+  }
+  onChange(cb) {
+    this.sb.channel('submissions-live')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'submissions' }, () => cb())
+      .subscribe();
+  }
+}
+
+let store;
+try {
+  store = IS_DEMO ? new DemoStore() : new SupaStore();
+} catch (e) {
+  app.innerHTML = `<div class="page slim"><div class="sheet">설정 오류: ${esc(e.message)}</div></div>`;
+  throw e;
+}
+const demoNote = () => (IS_DEMO
+  ? '<div class="demo-note">데모 모드입니다. Supabase를 연결하기 전 미리보기라서, 데이터는 이 브라우저에만 저장됩니다.</div>' : '');
+
+/* =====================================================================
+ * 학생 화면
+ * ===================================================================== */
+const S = { assessments: [], classes: [], schools: [], school: null, aid: null };
+
+async function renderStudent() {
+  document.title = '수행평가 제출';
+  app.innerHTML = `${demoNote()}
+    <header class="board"><div class="inner"><h1 class="brand">정보 수행평가 제출함</h1></div></header>
+    <main class="page slim" id="stu"><div class="empty">불러오는 중입니다.</div></main>`;
+  try {
+    [S.assessments, S.classes] = await Promise.all([store.listOpenAssessments(), store.listClasses(null)]);
+  } catch (e) {
+    $('#stu').innerHTML = `<div class="sheet empty">수행평가 목록을 불러오지 못했습니다. 잠시 뒤 새로고침해 주세요.<p class="small">${esc(e.message)}</p></div>`;
+    return;
+  }
+  if (!S.assessments.length) {
+    $('#stu').innerHTML = '<div class="sheet empty">지금 제출을 받는 수행평가가 없습니다.<br>선생님이 제출을 열면 이곳에 나타납니다.</div>';
+    return;
+  }
+  const years = new Set(S.assessments.map(a => a.year));
+  S.classes = S.classes.filter(c => years.has(c.year));
+  S.schools = schoolsOf(S.classes);
+  if (S.schools.length === 1) S.school = S.schools[0];
+  else if (!S.schools.includes(S.school)) S.school = null;
+  drawStudentForm();
+}
+
+function pickAssessment(id) { S.aid = id; drawStudentForm(); $('#sform')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+function pickSchool(name) { S.school = name; S.aid = null; drawStudentForm(); }
+
+function drawStudentForm() {
+  /* 1단계: 학교 고르기 (겸임 등으로 학교가 둘 이상일 때만) */
+  if (S.school === null) {
+    $('#stu').innerHTML = `
+      <section class="sheet" aria-labelledby="school-title">
+        <h2 class="title" id="school-title">어느 학교 학생인가요?</h2>
+        <ul class="choices" style="margin-top:var(--s4)">${S.schools.map((s, i) => `
+          <li><label class="choice"><input type="radio" name="school" onchange="pickSchool(S.schools[${i}])">
+            <span class="grow"><span class="t">${esc(s || '학교 미지정')}</span></span></label></li>`).join('')}</ul>
+      </section>`;
+    return;
+  }
+  /* 2단계: 이 학교 대상 수행평가 고르기 */
+  const open = S.assessments.filter(x => !x.school || x.school === S.school);
+  if (!open.some(x => x.id === S.aid)) S.aid = open.length === 1 ? open[0].id : null;
+  const schoolBar = S.schools.length > 1
+    ? `<div class="row" style="margin-bottom:var(--s3)"><span class="grow soft">${esc(S.school || '학교 미지정')}</span>
+        <button type="button" class="btn quiet sm" onclick="pickSchool(null)">학교 다시 고르기</button></div>` : '';
+  if (!open.length) {
+    $('#stu').innerHTML = `<div class="sheet">${schoolBar}<div class="empty">이 학교에서 지금 제출을 받는 수행평가가 없습니다.</div></div>`;
+    return;
+  }
+  const a = open.find(x => x.id === S.aid);
+  const choices = open.map(x => `
+    <li><label class="choice" data-on="${x.id === S.aid}">
+      <input type="radio" name="pick" ${x.id === S.aid ? 'checked' : ''} onchange="pickAssessment(${x.id})">
+      <span class="grow"><span class="t">${esc(x.title)}</span><br>
+        <span class="soft">${fmtDate(x.due_at)} 마감, ${TYPE_LABEL[x.submit_type]}로 제출</span></span>
+    </label></li>`).join('');
+  let form = '';
+  if (a) {
+    const classes = S.classes.filter(c => c.year === a.year && (c.school || '') === S.school);
+    const late = a.due_at && Date.now() > Date.parse(a.due_at);
+    form = `
+    <form class="sheet" id="sform" onsubmit="submitStudent(event)" novalidate>
+      <h2 class="title">${esc(a.title)}</h2>
+      <p class="soft">${fmtDate(a.due_at, true)}까지</p>
+      ${a.description ? `<p class="desc">${esc(a.description)}</p>` : ''}
+      ${late ? '<div class="late-note">마감이 지났습니다. 지금 제출하면 지각 제출로 기록됩니다.</div>' : ''}
+      <div class="split">
+        <div class="field"><label for="s-class">반</label>
+          <select id="s-class" class="line" required onchange="fillNumbers()">
+            <option value="">반 선택</option>
+            ${classes.map(c => `<option value="${c.id}">${esc(classLabel(c, false))}</option>`).join('')}
+          </select></div>
+        <div class="field"><label for="s-no">번호</label>
+          <select id="s-no" class="line" required><option value="">반을 먼저 고르세요</option></select></div>
+      </div>
+      <div class="field"><label for="s-name">이름</label>
+        <input type="text" id="s-name" class="line" maxlength="20" required autocomplete="off"></div>
+      ${a.submit_type !== 'link' ? `
+        <div class="field"><label for="s-file">파일${a.submit_type === 'both' ? ' <span class="soft">(파일과 링크 중 하나 이상)</span>' : ''}</label>
+          <input type="file" id="s-file" class="line">
+          <div class="hint">${CONFIG.MAX_FILE_MB}MB까지 올릴 수 있습니다.</div></div>` : ''}
+      ${a.submit_type !== 'file' ? `
+        <div class="field"><label for="s-link">링크</label>
+          <input type="url" id="s-link" class="line" placeholder="https://">
+          <div class="hint">구글 문서나 엔트리 작품의 공유 링크를 붙여 넣으세요. 링크가 있는 사람 누구나 볼 수 있게 공유해야 합니다.</div></div>` : ''}
+      <div class="field"><label for="s-memo">선생님께 남길 말 <span class="soft">(선택)</span></label>
+        <textarea id="s-memo" class="line" maxlength="500"></textarea></div>
+      <button class="btn main wide" style="margin-top:var(--s6)" id="s-btn">제출하기</button>
+      <p class="hint" style="text-align:center;margin-top:var(--s3)">다시 제출하면 새 제출로 기록되고, 선생님은 가장 최근 것을 확인합니다.</p>
+    </form>`;
+  }
+  $('#stu').innerHTML = `
+    <section class="sheet" aria-labelledby="pick-title">
+      ${schoolBar}
+      <h2 class="title" id="pick-title">어떤 수행평가를 내나요?</h2>
+      <ul class="choices" style="margin-top:var(--s4)">${choices}</ul>
+    </section>${form}`;
+}
+
+function fillNumbers() {
+  const c = S.classes.find(x => x.id === Number($('#s-class').value));
+  $('#s-no').innerHTML = c
+    ? '<option value="">번호 선택</option>' + Array.from({ length: c.student_count }, (_, i) => `<option value="${i + 1}">${i + 1}번</option>`).join('')
+    : '<option value="">반을 먼저 고르세요</option>';
+}
+
+async function submitStudent(ev) {
+  ev.preventDefault();
+  const a = S.assessments.find(x => x.id === S.aid);
+  const c = S.classes.find(x => x.id === Number($('#s-class').value));
+  const fileInput = $('#s-file');
+  const file = fileInput && fileInput.files[0] ? fileInput.files[0] : null;
+  const p = {
+    assessment_id: a.id, class_id: c ? c.id : null, student_no: Number($('#s-no').value),
+    student_name: $('#s-name').value, link_url: $('#s-link') ? $('#s-link').value.trim() : '', memo: $('#s-memo').value,
+  };
+  try {
+    validateSubmission(a, c, p, !!file);
+    if (file && file.size > CONFIG.MAX_FILE_MB * 1024 * 1024) throw new Error(`파일이 너무 큽니다. ${CONFIG.MAX_FILE_MB}MB 이하로 줄여 주세요.`);
+  } catch (e) { toast(e.message, 'err'); return; }
+  const btn = $('#s-btn');
+  btn.disabled = true;
+  btn.textContent = '제출하는 중입니다. 창을 닫지 마세요.';
+  try {
+    const r = await store.submit(p, file);
+    const late = isLate(r, a);
+    $('#stu').innerHTML = `
+      <section class="sheet receipt" aria-live="polite">
+        <div class="stamp" aria-hidden="true">접수</div>
+        <h2 class="title">제출했습니다</h2>
+        <p class="soft">${late ? '마감 뒤에 제출되어 지각으로 기록됩니다.' : '선생님 현황판에 바로 표시됩니다.'}</p>
+        <dl>
+          <dt>수행평가</dt><dd>${esc(a.title)}</dd>
+          <dt>반, 번호</dt><dd>${esc(classLabel(c))} ${p.student_no}번</dd>
+          <dt>이름</dt><dd>${esc(p.student_name.trim())}</dd>
+          ${file ? `<dt>파일</dt><dd>${esc(file.name)}</dd>` : ''}
+          ${p.link_url ? `<dt>링크</dt><dd>${esc(p.link_url)}</dd>` : ''}
+          <dt>제출 시각</dt><dd>${fmtDate(r.submitted_at, true)}</dd>
+        </dl>
+        <p class="hint" style="margin-top:var(--s4)">이 화면을 캡처해 두면 제출했다는 증거가 됩니다.</p>
+        <button class="btn" style="margin-top:var(--s3)" onclick="renderStudent()">다른 수행평가 제출하기</button>
+      </section>`;
+    window.scrollTo({ top: 0 });
+  } catch (e) {
+    toast(e.message, 'err');
+    btn.disabled = false;
+    btn.textContent = '제출하기';
+  }
+}
+
+/* =====================================================================
+ * 교사 화면
+ * ===================================================================== */
+const T = { term: currentTerm(), tab: 'board', classTab: 'all', school: 'all',years: [], classes: [], assessments: [], subs: [], flash: new Set(), listening: false, who: '' };
+const cellKey = (classId, no, aid) => `${classId}-${no}-${aid}`;
+
+async function renderTeacher() {
+  document.title = '수행평가 현황판';
+  let session = null;
+  try { session = await store.getSession(); } catch (e) { toast(e.message, 'err'); }
+  if (!session) return renderLogin();
+  T.who = session.email;
+  app.innerHTML = `${demoNote()}
+    <header class="board">
+      <div class="inner">
+        <h1 class="brand">수행평가 현황판</h1>
+        <label class="sr-only" for="t-year">학년도</label>
+        <select id="t-year" onchange="changeTerm()"></select>
+        <label class="sr-only" for="t-sem">학기</label>
+        <select id="t-sem" onchange="changeTerm()"><option value="1">1학기</option><option value="2">2학기</option></select>
+        <span class="who">${esc(session.email)}</span>
+        <button class="ghost" onclick="logout()">로그아웃</button>
+      </div>
+      <nav class="menu" id="t-tabs" aria-label="교사 메뉴"></nav>
+    </header>
+    <main class="page" id="tmain"><div class="empty">불러오는 중입니다.</div></main>`;
+  await refreshYears();
+  await loadTerm();
+  drawTabs();
+  drawTab();
+  if (!T.listening) { T.listening = true; store.onChange(debounce(liveReload, 400)); }
+}
+
+function renderLogin() {
+  document.title = '교사 로그인';
+  app.innerHTML = `${demoNote()}
+    <header class="board"><div class="inner"><h1 class="brand">수행평가 현황판</h1></div></header>
+    <main class="page slim">
+      <form class="sheet" onsubmit="login(event)">
+        <h2 class="title">교사 로그인</h2>
+        ${IS_DEMO ? '<p class="soft">데모 모드에서는 아무 값이나 넣어도 로그인됩니다.</p>' : '<p class="soft">현황판은 담당 교사만 볼 수 있습니다.</p>'}
+        <div class="field"><label for="l-email">이메일</label>
+          <input type="${IS_DEMO ? 'text' : 'email'}" id="l-email" class="line" required autocomplete="username"></div>
+        <div class="field"><label for="l-pw">비밀번호</label>
+          <input type="password" id="l-pw" class="line" required autocomplete="current-password"></div>
+        <button class="btn main wide" style="margin-top:var(--s6)">로그인</button>
+      </form>
+    </main>`;
+}
+async function login(ev) {
+  ev.preventDefault();
+  try { await store.signIn($('#l-email').value, $('#l-pw').value); renderTeacher(); } catch (e) { toast(e.message, 'err'); }
+}
+async function logout() { await store.signOut(); renderLogin(); }
+
+function debounce(fn, ms) { let t; return () => { clearTimeout(t); t = setTimeout(fn, ms); }; }
+
+async function refreshYears() {
+  let years = [];
+  try { years = await store.listYears(); } catch (e) { toast(e.message, 'err'); }
+  const cur = currentTerm().year;
+  T.years = [...new Set([...years, cur - 1, cur, cur + 1, T.term.year])].sort((a, b) => b - a);
+  $('#t-year').innerHTML = T.years.map(y => `<option value="${y}" ${y === T.term.year ? 'selected' : ''}>${y}학년도</option>`).join('');
+  $('#t-sem').value = String(T.term.semester);
+}
+async function changeTerm() {
+  T.term = { year: Number($('#t-year').value), semester: Number($('#t-sem').value) };
+  T.classTab = 'all';
+  await loadTerm();
+  drawTab();
+}
+async function loadTerm() {
+  const { year, semester } = T.term;
+  try {
+    [T.classes, T.assessments] = await Promise.all([store.listClasses(year), store.listAssessments(year, semester)]);
+    T.subs = await store.listSubmissions(T.assessments.map(a => a.id));
+  } catch (e) { toast('불러오지 못했습니다: ' + e.message, 'err'); }
+}
+async function liveReload() {
+  const before = new Set(T.subs.map(s => s.id));
+  await loadTerm();
+  const fresh = T.subs.filter(s => !before.has(s.id));
+  fresh.forEach(s => T.flash.add(cellKey(s.class_id, s.student_no, s.assessment_id)));
+  if (fresh.length) {
+    const s = fresh[fresh.length - 1], c = T.classes.find(x => x.id === s.class_id);
+    toast(`새 제출: ${classLabel(c)} ${s.student_no}번 ${s.student_name}${fresh.length > 1 ? ` 외 ${fresh.length - 1}건` : ''}`);
+    setTimeout(() => { T.flash.clear(); }, 6000);
+  }
+  if (T.tab === 'board') drawTab();
+}
+
+const TABS = [['board', '현황판'], ['assess', '수행평가'], ['classes', '반 구성'], ['share', '링크와 정리']];
+function goTab(k) { T.tab = k; drawTabs(); drawTab(); }
+function drawTabs() {
+  $('#t-tabs').innerHTML = TABS.map(([k, label]) =>
+    `<button ${T.tab === k ? 'aria-current="page"' : ''} onclick="goTab('${k}')">${label}</button>`).join('');
+}
+function drawTab() {
+  ({ board: drawBoard, assess: drawAssess, classes: drawClasses, share: drawShare })[T.tab]();
+}
+const termTitle = () => `${T.term.year}학년도 ${T.term.semester}학기`;
+
+/* ---------- 현황판 ---------- */
+function latestMap() {
+  const m = new Map();
+  for (const s of T.subs) {
+    const k = cellKey(s.class_id, s.student_no, s.assessment_id), cur = m.get(k);
+    if (!cur || Date.parse(s.submitted_at) > Date.parse(cur.submitted_at)) m.set(k, s);
+  }
+  return m;
+}
+function countFor(latest, classes, a) {
+  let done = 0, late = 0, total = 0;
+  for (const c of classes) {
+    if (!appliesTo(a, c)) continue;
+    total += c.student_count;
+    for (let no = 1; no <= c.student_count; no++) {
+      const s = latest.get(cellKey(c.id, no, a.id));
+      if (s) isLate(s, a) ? late++ : done++;
+    }
+  }
+  return { done, late, total, sub: done + late, pct: total ? Math.round((done + late) / total * 100) : 0 };
+}
+function latestName(classId, no) {
+  return T.subs.filter(s => s.class_id === classId && s.student_no === no)
+    .sort((x, y) => Date.parse(y.submitted_at) - Date.parse(x.submitted_at))[0]?.student_name || '';
+}
+
+function drawBoard() {
+  const main = $('#tmain');
+  if (!T.classes.length || !T.assessments.length) {
+    main.innerHTML = `<div class="sheet empty">
+      <h2 class="title">${termTitle()} 준비가 필요합니다</h2>
+      ${!T.classes.length ? `<p>먼저 이 학년도의 반을 만들어 주세요.</p><button class="btn main" onclick="goTab('classes')">반 만들기</button>` :
+        `<p>이 학기에 받을 수행평가를 등록해 주세요.</p><button class="btn main" onclick="goTab('assess')">수행평가 등록하기</button>`}
+    </div>`;
+    return;
+  }
+  const latest = latestMap();
+  /* 학교 필터 (겸임: 학교가 둘 이상일 때) */
+  const schools = schoolsOf(T.classes);
+  if (T.school !== 'all' && !schools.includes(T.school)) T.school = 'all';
+  const multi = schools.length > 1;
+  const visClasses = T.school === 'all' ? T.classes : T.classes.filter(c => (c.school || '') === T.school);
+  const visAssess = T.school === 'all' ? T.assessments : T.assessments.filter(a => !a.school || a.school === T.school);
+  const schoolTabs = multi ? `<div class="school-pick" role="group" aria-label="학교 선택">${[['all', '모든 학교'], ...schools.map(s => [s, s || '학교 미지정'])]
+    .map(([k, label], i) => `<button aria-pressed="${T.school === k}" onclick="T.school=${i === 0 ? "'all'" : `schoolsOf(T.classes)[${i - 1}]`}; T.classTab='all'; drawBoard()">${esc(label)}</button>`).join('')}</div>` : '';
+
+  const ledger = visAssess.map((a, i) => {
+    const n = countFor(latest, visClasses, a);
+    return `<tr>
+      <td class="no">${i + 1}</td>
+      <td><span class="t">${esc(a.title)}</span><span class="state ${a.is_open ? 'open' : 'closed'}">${a.is_open ? '받는 중' : '닫힘'}</span>
+        ${multi ? `<span class="state school">${esc(a.school || '모든 학교')}</span>` : ''}<br>
+        <span class="soft small">${fmtDate(a.due_at)} 마감${n.late ? `, 지각 ${n.late}명` : ''}</span></td>
+      <td class="gauge"><div class="gauge-bar"><i style="width:${n.pct}%"></i></div></td>
+      <td class="count"><b>${n.sub}</b><span class="soft"> / ${n.total}명</span><br><span class="soft small">${n.pct}%</span></td>
+    </tr>`;
+  }).join('');
+
+  const shortLabel = c => classLabel(c, multi && T.school === 'all');
+  const tabs = [['all', '반별 요약'], ...visClasses.map(c => [c.id, shortLabel(c)])].map(([k, label]) =>
+    `<button role="tab" aria-selected="${String(T.classTab) === String(k)}" onclick="T.classTab=${k === 'all' ? "'all'" : k}; drawBoard()">${esc(label)}</button>`).join('');
+
+  let body;
+  if (T.classTab === 'all') {
+    body = `<table class="roll">
+      <thead><tr><th>반</th><th>인원</th>${visAssess.map(a => `<th>${esc(a.title)}</th>`).join('')}</tr></thead>
+      <tbody>${visClasses.map(c => `<tr>
+        <td><a href="#" onclick="T.classTab=${c.id}; drawBoard(); return false">${esc(shortLabel(c))}</a></td>
+        <td>${c.student_count}명</td>
+        ${visAssess.map(a => { if (!appliesTo(a, c)) return '<td class="soft small">해당 없음</td>';
+          const n = countFor(latest, [c], a); const miss = n.total - n.sub; return `<td>
+          <b>${n.sub}</b><span class="soft"> / ${n.total}</span>
+          <span class="soft small">${miss ? `, 미제출 ${miss}명` : ', 모두 제출'}</span></td>`; }).join('')}
+      </tr>`).join('')}</tbody></table>`;
+  } else {
+    const c = visClasses.find(x => x.id === T.classTab);
+    if (!c) { T.classTab = 'all'; return drawBoard(); }
+    const cols = visAssess.filter(a => appliesTo(a, c));
+    const rows = Array.from({ length: c.student_count }, (_, i) => i + 1).map(no => {
+      const name = latestName(c.id, no);
+      return `<tr><td class="n">${no}</td><td class="name">${esc(name) || '<span class="soft">&nbsp;</span>'}</td>
+        ${cols.map(a => {
+          const s = latest.get(cellKey(c.id, no, a.id));
+          const st = s ? (isLate(s, a) ? 'late' : 'done') : 'none';
+          const fresh = T.flash.has(cellKey(c.id, no, a.id)) ? 'fresh' : '';
+          const label = s ? `${st === 'late' ? '지각 제출' : '제출'} ${fmtShort(s.submitted_at)}` : '미제출';
+          const inner = s ? `${PEN[st]}<span>${fmtShort(s.submitted_at)}</span>` : '<span class="dash">·</span><span>미제출</span>';
+          return `<td><button class="mark ${st} ${fresh}" aria-label="${no}번 ${esc(a.title)} ${label}" onclick="openHistory(${c.id}, ${no})">${inner}</button></td>`;
+        }).join('')}</tr>`;
+    }).join('');
+    const foot = cols.map(a => { const n = countFor(latest, [c], a); return `<td>${n.sub} / ${n.total}명</td>`; }).join('');
+    body = `<table class="roll">
+      <thead><tr><th class="n">번호</th><th>이름</th>${cols.map(a => `<th>${esc(a.title)}</th>`).join('')}</tr></thead>
+      <tbody>${rows}</tbody><tfoot><tr><td></td><td>합계</td>${foot}</tr></tfoot></table>`;
+  }
+  main.innerHTML = `
+    <div class="head-row"><h2 class="title grow">${termTitle()}</h2>
+      <span class="live"><i></i>제출이 들어오면 바로 반영됩니다</span></div>
+    ${schoolTabs}
+    ${ledger ? `<table class="ledger">${ledger}</table>` : '<div class="sheet empty">이 학교에 해당하는 수행평가가 없습니다.</div>'}
+    <div class="index-tabs" role="tablist" aria-label="반 선택">${tabs}</div>
+    <div class="roll-wrap">${body}</div>
+    <div class="legend"><span>${PEN.done} 제출</span><span>${PEN.late} 마감 뒤 제출</span><span>표시를 누르면 제출물과 이력이 열립니다</span></div>`;
+}
+
+function openHistory(classId, no) {
+  const c = T.classes.find(x => x.id === classId);
+  const blocks = T.assessments.filter(a => appliesTo(a, c)).map(a => {
+    const list = T.subs.filter(s => s.class_id === classId && s.student_no === no && s.assessment_id === a.id)
+      .sort((x, y) => Date.parse(y.submitted_at) - Date.parse(x.submitted_at));
+    return `<section class="hist"><h4>${esc(a.title)}</h4>
+      ${list.length ? list.map((s, i) => `
+        <div class="entry">
+          <span>${PEN[isLate(s, a) ? 'late' : 'done']}</span>
+          <div>
+            <div class="when">${i === 0 && list.length > 1 ? '<span class="latest">최신</span>' : ''}${fmtDate(s.submitted_at, true)}, ${esc(s.student_name)}${isLate(s, a) ? ', 지각' : ''}</div>
+            ${s.file_path ? `<div><a href="#" onclick="downloadFile(${s.id}); return false">${esc(s.file_name)}</a> <span class="soft small">${fmtSize(s.file_size)}</span></div>` : ''}
+            ${s.link_url ? `<div style="word-break:break-all">${isHttp(s.link_url) ? `<a href="${esc(s.link_url)}" target="_blank" rel="noopener noreferrer">${esc(s.link_url)}</a>` : esc(s.link_url)}</div>` : ''}
+            ${s.memo ? `<div class="desc soft">“${esc(s.memo)}”</div>` : ''}
+          </div>
+          <button class="btn quiet sm" onclick="removeSubmission(${s.id}, ${classId}, ${no})">삭제</button>
+        </div>`).join('') : '<p class="soft small" style="margin:var(--s2) 0 0">아직 제출하지 않았습니다.</p>'}
+    </section>`;
+  }).join('');
+  openModal(`<h2 class="title">${esc(classLabel(c))} ${no}번 ${esc(latestName(classId, no))}</h2>
+    <p class="soft">${termTitle()} 제출 이력</p>
+    ${blocks}<div class="modal-actions"><button class="btn" onclick="closeModal()">닫기</button></div>`);
+}
+async function downloadFile(id) {
+  const s = T.subs.find(x => x.id === id);
+  try { window.open(await store.fileUrl(s), '_blank', 'noopener'); } catch (e) { toast(e.message, 'err'); }
+}
+async function removeSubmission(id, classId, no) {
+  if (!confirm('이 제출을 삭제할까요? 첨부 파일도 함께 지워지며 되돌릴 수 없습니다.')) return;
+  try {
+    await store.deleteSubmission(T.subs.find(x => x.id === id));
+    T.subs = T.subs.filter(x => x.id !== id);
+    openHistory(classId, no);
+    drawBoard();
+    toast('제출을 삭제했습니다.');
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+/* ---------- 수행평가 관리 ---------- */
+function drawAssess() {
+  const items = T.assessments.map(a => `
+    <li>
+      <span class="ord">${a.sort_order}</span>
+      <div class="grow">
+        <span class="t">${esc(a.title)}</span><span class="state ${a.is_open ? 'open' : 'closed'}">${a.is_open ? '받는 중' : '닫힘'}</span>
+        <span class="state school">${esc(a.school || '모든 학교')}</span>
+        <div class="soft small">${fmtDate(a.due_at, true)} 마감, ${TYPE_LABEL[a.submit_type]}로 제출</div>
+        ${a.description ? `<div class="soft small desc" style="margin-top:4px">${esc(a.description)}</div>` : ''}
+      </div>
+      <div class="row">
+        <button class="btn sm" onclick="toggleOpen(${a.id})">${a.is_open ? '제출 닫기' : '제출 열기'}</button>
+        <button class="btn sm" onclick="editAssessment(${a.id})">수정</button>
+        <button class="btn quiet sm" onclick="removeAssessment(${a.id})">삭제</button>
+      </div>
+    </li>`).join('');
+  $('#tmain').innerHTML = `
+    <div class="sheet">
+      <div class="head-row"><h2 class="title grow">${termTitle()} 수행평가</h2>
+        <button class="btn" onclick="openCopy()">지난 학기에서 가져오기</button>
+        <button class="btn main" onclick="editAssessment(null)">수행평가 추가</button></div>
+      <p class="soft">‘받는 중’인 수행평가만 학생에게 보입니다. 마감이 지나도 받는 중이면 제출할 수 있고, 지각으로 표시됩니다.</p>
+      ${items ? `<ul class="list">${items}</ul>` : '<div class="empty">아직 등록한 수행평가가 없습니다. 새로 추가하거나 지난 학기 것을 가져오세요.</div>'}
+    </div>`;
+}
+function editAssessment(id) {
+  const a = T.assessments.find(x => x.id === id) || {
+    title: '', description: '', due_at: null, submit_type: 'both', is_open: false, sort_order: T.assessments.length + 1, school: null,
+  };
+  const schools = schoolsOf(T.classes).filter(Boolean);
+  if (a.school && !schools.includes(a.school)) schools.push(a.school);
+  openModal(`<h2 class="title">${id ? '수행평가 수정' : '수행평가 추가'}</h2>
+    <p class="soft">${termTitle()}</p>
+    <div class="field"><label for="f-title">제목</label><input type="text" id="f-title" class="line" maxlength="60" value="${esc(a.title)}"></div>
+    <div class="field"><label for="f-school">대상 학교</label><select id="f-school" class="line">
+      <option value="">모든 학교</option>
+      ${schools.map(s => `<option value="${esc(s)}" ${a.school === s ? 'selected' : ''}>${esc(s)}만</option>`).join('')}</select>
+      <div class="hint">겸임 학교마다 수행평가가 다르면 학교를 정해 주세요. 그 학교 학생에게만 보입니다.</div></div>
+    <div class="field"><label for="f-desc">학생에게 보일 안내</label><textarea id="f-desc" class="line">${esc(a.description)}</textarea></div>
+    <div class="split">
+      <div class="field"><label for="f-due">마감 일시</label><input type="datetime-local" id="f-due" class="line" value="${toLocalInput(a.due_at)}"></div>
+      <div class="field"><label for="f-type">제출 방식</label><select id="f-type" class="line">
+        ${Object.entries(TYPE_LABEL).map(([k, v]) => `<option value="${k}" ${a.submit_type === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+    </div>
+    <div class="split">
+      <div class="field"><label for="f-order">순서</label><input type="number" id="f-order" class="line" min="0" value="${a.sort_order}"></div>
+      <div class="field"><span class="label">제출 상태</span><label><input type="checkbox" id="f-open" ${a.is_open ? 'checked' : ''}> 지금 제출 받기</label></div>
+    </div>
+    <div class="modal-actions"><button class="btn quiet" onclick="closeModal()">취소</button>
+      <button class="btn main" onclick="saveAssessmentForm(${id || 'null'})">저장</button></div>`);
+  $('#f-title').focus();
+}
+async function saveAssessmentForm(id) {
+  const title = $('#f-title').value.trim();
+  if (!title) return toast('제목을 입력하세요.', 'err');
+  const row = {
+    id, year: T.term.year, semester: T.term.semester, school: $('#f-school').value || null, title, description: $('#f-desc').value.trim(),
+    due_at: fromLocalInput($('#f-due').value), submit_type: $('#f-type').value, is_open: $('#f-open').checked,
+    sort_order: Number($('#f-order').value) || 0,
+  };
+  try { await store.saveAssessment(row); closeModal(); await loadTerm(); drawAssess(); toast('수행평가를 저장했습니다.'); } catch (e) { toast(e.message, 'err'); }
+}
+async function toggleOpen(id) {
+  const a = T.assessments.find(x => x.id === id);
+  try {
+    await store.saveAssessment({ ...a, is_open: !a.is_open }); await loadTerm(); drawAssess();
+    toast(a.is_open ? '제출을 닫았습니다.' : '제출을 열었습니다. 학생 화면에 나타납니다.');
+  } catch (e) { toast(e.message, 'err'); }
+}
+async function removeAssessment(id) {
+  const a = T.assessments.find(x => x.id === id);
+  const n = T.subs.filter(s => s.assessment_id === id).length;
+  if (!confirm(`‘${a.title}’을(를) 삭제할까요?\n제출 ${n}건과 첨부 파일도 모두 지워지며 되돌릴 수 없습니다.`)) return;
+  try { await store.deleteAssessment(id); await loadTerm(); drawAssess(); toast('수행평가를 삭제했습니다.'); } catch (e) { toast(e.message, 'err'); }
+}
+function openCopy() {
+  const opts = [];
+  T.years.forEach(y => [2, 1].forEach(s => { if (!(y === T.term.year && s === T.term.semester)) opts.push([y, s]); }));
+  openModal(`<h2 class="title">지난 학기에서 가져오기</h2>
+    <p class="soft">제목, 안내, 제출 방식, 순서를 ${termTitle()}로 복사합니다. 마감일은 비워 두고 ‘닫힘’ 상태로 만듭니다.</p>
+    <div class="field"><label for="c-src">가져올 학기</label>
+    <select id="c-src" class="line">${opts.map(([y, s]) => `<option value="${y}-${s}">${y}학년도 ${s}학기</option>`).join('')}</select></div>
+    <div class="modal-actions"><button class="btn quiet" onclick="closeModal()">취소</button>
+      <button class="btn main" onclick="doCopy()">가져오기</button></div>`);
+}
+async function doCopy() {
+  const [y, s] = $('#c-src').value.split('-').map(Number);
+  try {
+    const src = await store.listAssessments(y, s);
+    if (!src.length) return toast(`${y}학년도 ${s}학기에는 수행평가가 없습니다.`, 'err');
+    await store.insertAssessments(src.map(a => ({
+      year: T.term.year, semester: T.term.semester, school: a.school || null, title: a.title, description: a.description,
+      due_at: null, submit_type: a.submit_type, is_open: false, sort_order: a.sort_order,
+    })));
+    closeModal(); await loadTerm(); drawAssess(); toast(`수행평가 ${src.length}개를 가져왔습니다.`);
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+/* ---------- 반 구성 ---------- */
+function drawClasses() {
+  const schools = schoolsOf(T.classes).filter(Boolean);
+  const rows = T.classes.map(c => `<tr>
+    <td><input type="text" class="box" value="${esc(c.school || '')}" id="s-${c.id}" maxlength="30" style="width:150px" aria-label="학교" list="school-list"></td>
+    <td><input type="number" class="box" min="1" max="3" value="${c.grade}" id="g-${c.id}" style="width:72px" aria-label="학년"></td>
+    <td><input type="text" class="box" value="${esc(c.name)}" id="n-${c.id}" maxlength="20" style="width:110px" aria-label="반 이름"></td>
+    <td><input type="number" class="box" min="1" max="60" value="${c.student_count}" id="k-${c.id}" style="width:84px" aria-label="인원"></td>
+    <td><input type="number" class="box" value="${c.sort_order}" id="o-${c.id}" style="width:72px" aria-label="순서"></td>
+    <td><button class="btn sm" onclick="saveClassRow(${c.id})">저장</button>
+        <button class="btn quiet sm" onclick="removeClass(${c.id})">삭제</button></td></tr>`).join('');
+  $('#tmain').innerHTML = `
+    <div class="sheet">
+      <h2 class="title">${T.term.year}학년도 반 만들기</h2>
+      <p class="soft">반 구성은 학년도마다 따로 관리하고, 1학기와 2학기에 함께 쓰입니다. 겸임 학교가 있으면 학교마다 한 번씩 만들어 주세요. 이미 있는 반은 건너뜁니다.</p>
+      <datalist id="school-list">${schools.map(s => `<option value="${esc(s)}">`).join('')}</datalist>
+      <div class="row" style="margin-top:var(--s4)">
+        <input type="text" class="box" id="b-school" maxlength="30" style="width:170px" placeholder="학교 이름" aria-label="학교 이름"
+          list="school-list" value="${esc(schools[0] || '')}">
+        <input type="number" class="box" id="b-grade" min="1" max="3" value="1" style="width:72px" aria-label="학년"> 학년
+        <input type="number" class="box" id="b-count" min="1" max="20" value="8" style="width:72px" aria-label="반 수"> 반까지,
+        반마다 <input type="number" class="box" id="b-size" min="1" max="60" value="28" style="width:84px" aria-label="반 인원"> 명
+        <button class="btn main" onclick="bulkAddClasses()">반 만들기</button>
+      </div>
+    </div>
+    <div class="sheet">
+      <h3 class="sub">${T.term.year}학년도 반 ${T.classes.length}개</h3>
+      ${T.classes.length ? `<div style="overflow-x:auto"><table class="plain">
+        <thead><tr><th>학교</th><th>학년</th><th>반 이름</th><th>인원 (번호 범위)</th><th>순서</th><th></th></tr></thead>
+        <tbody>${rows}</tbody></table></div>
+        <p class="hint" style="margin-top:var(--s3)">반을 삭제하면 그 반의 제출 기록과 파일도 함께 지워집니다.</p>` : '<div class="empty">아직 만든 반이 없습니다.</div>'}
+    </div>`;
+}
+async function bulkAddClasses() {
+  const school = $('#b-school').value.trim();
+  const grade = Number($('#b-grade').value), count = Number($('#b-count').value), size = Number($('#b-size').value);
+  if (!school) return toast('학교 이름을 입력하세요.', 'err');
+  if (!(grade >= 1 && grade <= 3 && count >= 1 && count <= 20 && size >= 1 && size <= 60)) return toast('학년은 1~3, 반은 1~20, 인원은 1~60 사이로 넣어 주세요.', 'err');
+  const exists = new Set(T.classes.filter(c => c.grade === grade && (c.school || '') === school).map(c => c.name));
+  const list = [];
+  for (let i = 1; i <= count; i++) if (!exists.has(`${i}반`)) list.push({ year: T.term.year, school, grade, name: `${i}반`, student_count: size, sort_order: i });
+  if (!list.length) return toast('만들 반이 없습니다. 모두 이미 있습니다.', 'err');
+  try { await store.insertClasses(list); await loadTerm(); drawClasses(); toast(`반 ${list.length}개를 만들었습니다.`); } catch (e) { toast(e.message, 'err'); }
+}
+async function saveClassRow(id) {
+  const row = {
+    id, year: T.term.year, school: $('#s-' + id).value.trim(), grade: Number($('#g-' + id).value), name: $('#n-' + id).value.trim(),
+    student_count: Number($('#k-' + id).value), sort_order: Number($('#o-' + id).value) || 0,
+  };
+  if (!row.school) return toast('학교 이름을 입력하세요.', 'err');
+  if (!row.name || !(row.grade >= 1 && row.grade <= 3) || !(row.student_count >= 1 && row.student_count <= 60)) return toast('학년은 1~3, 인원은 1~60 사이로 넣어 주세요.', 'err');
+  try { await store.saveClass(row); await loadTerm(); drawClasses(); toast('반 정보를 저장했습니다.'); } catch (e) { toast(e.message, 'err'); }
+}
+async function removeClass(id) {
+  const c = T.classes.find(x => x.id === id);
+  if (!confirm(`${classLabel(c)}을(를) 삭제할까요?\n이 반의 제출 기록과 파일도 모두 지워지며 되돌릴 수 없습니다.`)) return;
+  try { await store.deleteClass(id); await loadTerm(); drawClasses(); toast('반을 삭제했습니다.'); } catch (e) { toast(e.message, 'err'); }
+}
+
+/* ---------- 링크와 정리 ---------- */
+function drawShare() {
+  const base = location.href.split(/[?#]/)[0];
+  $('#tmain').innerHTML = `
+    <div class="sheet">
+      <h2 class="title">학생에게 보낼 링크</h2>
+      <p class="soft">학급 게시판이나 단체방에 올려 주세요. 학생에게는 ‘받는 중’인 수행평가만 보입니다.</p>
+      <div class="copyline"><input type="text" class="box" readonly value="${esc(base)}" id="link-stu" aria-label="학생용 링크"><button class="btn main" onclick="copyLink('link-stu')">링크 복사</button></div>
+      ${location.protocol === 'file:' ? '<p class="late-note">지금은 내 컴퓨터의 파일로 열려 있어서 학생이 열 수 없는 주소입니다. 웹에 올린 뒤의 주소를 보내 주세요.</p>' : ''}
+      <h3 class="sub" style="margin-top:var(--s6)">교사용 링크</h3>
+      <div class="copyline"><input type="text" class="box" readonly value="${esc(base + '?teacher')}" id="link-t" aria-label="교사용 링크"><button class="btn" onclick="copyLink('link-t')">링크 복사</button></div>
+    </div>
+    <div class="sheet">
+      <h3 class="sub">현황을 엑셀로 저장</h3>
+      <p class="soft">${termTitle()}의 반, 번호별 제출 현황(최신 제출 기준)을 CSV 파일로 내려받습니다.</p>
+      <button class="btn" onclick="exportCsv()">CSV 내려받기</button>
+    </div>
+    <div class="sheet">
+      <h3 class="sub">학년도 제출물 지우기</h3>
+      <p class="soft">학년도가 끝나면 개인정보 보호를 위해 제출 기록과 파일을 지워 주세요. 수행평가와 반 구성은 남습니다.</p>
+      <div class="row"><label class="sr-only" for="del-year">지울 학년도</label>
+        <select id="del-year" class="box" style="width:auto">${T.years.map(y => `<option ${y === T.term.year ? 'selected' : ''}>${y}</option>`).join('')}</select>
+        <button class="btn warn" onclick="deleteYear()">이 학년도 제출물 모두 지우기</button></div>
+    </div>
+    ${IS_DEMO ? `<div class="sheet"><h3 class="sub">데모 데이터</h3><button class="btn" onclick="store.reset(); location.reload()">처음 상태로 되돌리기</button></div>` : ''}`;
+}
+async function copyLink(id) {
+  const v = $('#' + id).value;
+  try { await navigator.clipboard.writeText(v); toast('링크를 복사했습니다.'); } catch { $('#' + id).select(); toast('Ctrl+C를 눌러 복사하세요.'); }
+}
+function exportCsv() {
+  const latest = latestMap();
+  const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const head = ['학교', '학년', '반', '번호', '이름', ...T.assessments.flatMap(a => [a.title + ' 상태', a.title + ' 제출시각'])];
+  const lines = [head.map(q).join(',')];
+  for (const c of T.classes) {
+    for (let no = 1; no <= c.student_count; no++) {
+      const cols = T.assessments.flatMap(a => {
+        if (!appliesTo(a, c)) return ['해당 없음', ''];
+        const s = latest.get(cellKey(c.id, no, a.id));
+        return s ? [isLate(s, a) ? '지각' : '제출', new Date(s.submitted_at).toLocaleString('ko-KR')] : ['미제출', ''];
+      });
+      lines.push([c.school || '', c.grade, c.name, no, latestName(c.id, no), ...cols].map(q).join(','));
+    }
+  }
+  const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = Object.assign(document.createElement('a'), { href: url, download: `수행평가현황_${T.term.year}-${T.term.semester}학기.csv` });
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast('CSV 파일을 내려받았습니다.');
+}
+async function deleteYear() {
+  const y = Number($('#del-year').value);
+  const typed = prompt(`${y}학년도의 제출 기록과 파일을 모두 지웁니다. 되돌릴 수 없습니다.\n계속하려면 ${y}를 입력하세요.`);
+  if (typed !== String(y)) return;
+  try { const n = await store.deleteYearSubmissions(y); await loadTerm(); toast(`제출 ${n}건을 지웠습니다.`); } catch (e) { toast(e.message, 'err'); }
+}
+
+/* ---------- 시작 ---------- */
+IS_TEACHER_VIEW ? renderTeacher() : renderStudent();
+</script>
+</body>
+</html>

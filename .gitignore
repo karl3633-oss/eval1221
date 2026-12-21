@@ -1,0 +1,16 @@
+# 깃허브에 올리지 않을 파일
+
+# Claude 미리보기 설정 (내 컴퓨터 전용)
+.claude/
+
+# Vercel CLI가 만드는 연결 정보
+.vercel/
+
+# 비밀 값이 들어갈 수 있는 파일
+.env
+.env.*
+
+# 운영체제가 만드는 파일
+Thumbs.db
+desktop.ini
+.DS_Store
