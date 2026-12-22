@@ -6,24 +6,27 @@
 <title>수행평가 제출</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   /* ------------------------------------------------------------------
-   * 디자인 토큰: 출석부 종이 + 칠판 초록 + 빨간 펜 + 형광펜
+   * 디자인 토큰: 흰 답안지 + 파란 잉크
+   * 파랑은 '제출됨·선택됨·누를 것'에만, 빨강은 지각·오류에만 쓴다.
    * ------------------------------------------------------------------ */
   :root {
-    --paper: #eef2ef;        /* 출석부 종이 (차가운 회녹색) */
-    --sheet: #ffffff;        /* 양식지 */
-    --board: #1e4d3f;        /* 칠판 초록 */
-    --board-ink: #e8f0ec;    /* 칠판 위 분필 글씨 */
-    --ink: #22302b;          /* 연필 글씨 */
-    --ink-soft: #5d6e67;
-    --rule: #cbd6d1;         /* 출석부 괘선 */
-    --rule-strong: #9fb2aa;
-    --pen: #d4202c;          /* 빨간 펜 (채점 표시) */
-    --highlight: #ffe45c;    /* 형광펜 */
-    --serif: "Gowun Batang", "Batang", serif;
+    --paper: #f4f6fa;        /* 바탕 (아주 옅은 청회색) */
+    --sheet: #ffffff;        /* 종이 */
+    --board: #1f48c8;        /* 파란 잉크 (주색) */
+    --board-deep: #16379e;   /* 누를 때 */
+    --tint: #eaf0ff;         /* 파랑 옅은 바탕 */
+    --tint-2: #f5f8ff;
+    --ink: #172036;          /* 본문 글씨 */
+    --ink-soft: #5b6478;
+    --rule: #e2e7f0;         /* 가는 선 */
+    --rule-strong: #c3cbdb;
+    --pen: #d6323e;          /* 지각·오류 */
+    --highlight: #c9d8ff;    /* 방금 들어온 제출 표시 */
+    --serif: "IBM Plex Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
     --sans: "IBM Plex Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
     --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
   }
@@ -34,33 +37,32 @@
   button, input, select, textarea { font: inherit; color: inherit; }
   a { color: var(--board); text-underline-offset: 3px; }
   .hidden { display: none !important; }
-  :focus-visible { outline: 3px solid var(--highlight); outline-offset: 2px; }
+  :focus-visible { outline: 2px solid var(--board); outline-offset: 2px; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-  .demo-note { background: var(--highlight); color: var(--ink); font-size: 13px; text-align: center; padding: 6px var(--s4); }
+  .demo-note { background: var(--tint); color: var(--board-deep); font-size: 13px; text-align: center; padding: 6px var(--s4); }
 
-  /* 칠판 띠 (머리말) */
-  .board { background: var(--board); color: var(--board-ink); }
-  .board .inner { max-width: 1180px; margin: 0 auto; padding: var(--s4) var(--s5); display: flex; align-items: center; gap: var(--s4); flex-wrap: wrap; }
-  .board .brand { font-family: var(--serif); font-weight: 700; font-size: 20px; letter-spacing: -0.01em; margin: 0; margin-right: auto; }
-  .board .brand small { font-family: var(--sans); font-weight: 400; font-size: 13px; opacity: .75; margin-left: var(--s2); }
-  .board select { background: transparent; color: var(--board-ink); border: 1px solid rgba(232, 240, 236, .35); border-radius: 4px; padding: 5px 28px 5px 10px; }
-  .board select option { color: var(--ink); }
-  .board .who { font-size: 13px; opacity: .75; }
-  .board .ghost { background: none; border: 1px solid rgba(232, 240, 236, .35); color: var(--board-ink); border-radius: 4px; padding: 5px 12px; cursor: pointer; font-size: 13px; }
-  .board .ghost:hover { background: rgba(255, 255, 255, .08); }
+  /* 머리말: 흰 바탕, 아래에 가는 선 */
+  .board { background: var(--sheet); color: var(--ink); border-bottom: 1px solid var(--rule); }
+  .board .inner { max-width: 1180px; margin: 0 auto; padding: var(--s4) var(--s5) var(--s3); display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; }
+  .board .brand { font-weight: 700; font-size: 18px; letter-spacing: -0.02em; margin: 0; margin-right: auto; color: var(--board); }
+  .board .brand small { font-weight: 400; font-size: 13px; color: var(--ink-soft); margin-left: var(--s2); letter-spacing: 0; }
+  .board select { background: var(--sheet); color: var(--ink); border: 1px solid var(--rule-strong); border-radius: 8px; padding: 5px 28px 5px 10px; font-size: 14px; }
+  .board .who { font-size: 13px; color: var(--ink-soft); }
+  .board .ghost { background: none; border: 1px solid var(--rule-strong); color: var(--ink); border-radius: 8px; padding: 5px 12px; cursor: pointer; font-size: 13px; }
+  .board .ghost:hover { border-color: var(--board); color: var(--board); }
   nav.menu { max-width: 1180px; margin: 0 auto; padding: 0 var(--s5); display: flex; gap: var(--s5); }
-  nav.menu button { background: none; border: none; color: var(--board-ink); opacity: .7; padding: var(--s2) 0 var(--s3); cursor: pointer; font-weight: 500; border-bottom: 3px solid transparent; }
-  nav.menu button[aria-current="page"] { opacity: 1; border-bottom-color: var(--highlight); }
-  nav.menu button:hover { opacity: 1; }
+  nav.menu button { background: none; border: none; color: var(--ink-soft); padding: var(--s2) 0 var(--s3); cursor: pointer; font-weight: 500; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  nav.menu button[aria-current="page"] { color: var(--board); font-weight: 700; border-bottom-color: var(--board); }
+  nav.menu button:hover { color: var(--ink); }
 
   .page { max-width: 1180px; margin: 0 auto; padding: var(--s6) var(--s5) var(--s7); }
   .page.slim { max-width: 620px; }
 
   /* 양식지 */
-  .sheet { background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; padding: var(--s6); }
+  .sheet { background: var(--sheet); border: 1px solid var(--rule); border-radius: 12px; padding: var(--s6); }
   .sheet + .sheet { margin-top: var(--s5); }
-  h2.title { font-family: var(--serif); font-weight: 700; font-size: 26px; line-height: 1.3; letter-spacing: -0.02em; margin: 0 0 var(--s2); }
+  h2.title { font-family: var(--serif); font-weight: 700; font-size: 24px; line-height: 1.3; letter-spacing: -0.03em; margin: 0 0 var(--s2); }
   h3.sub { font-family: var(--serif); font-weight: 700; font-size: 19px; margin: 0 0 var(--s3); }
   .soft { color: var(--ink-soft); font-size: 14px; }
   .small { font-size: 13px; }
@@ -68,10 +70,10 @@
 
   /* 버튼 */
   .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: var(--sheet); border: 1px solid var(--rule-strong);
-    color: var(--ink); border-radius: 4px; padding: 8px 16px; cursor: pointer; font-weight: 500; white-space: nowrap; }
-  .btn:hover { border-color: var(--ink); }
+    color: var(--ink); border-radius: 8px; padding: 8px 16px; cursor: pointer; font-weight: 500; white-space: nowrap; }
+  .btn:hover { border-color: var(--board); color: var(--board); }
   .btn.main { background: var(--board); border-color: var(--board); color: #fff; }
-  .btn.main:hover { background: #173d32; }
+  .btn.main:hover { background: var(--board-deep); border-color: var(--board-deep); color: #fff; }
   .btn.quiet { border-color: transparent; background: none; color: var(--ink-soft); padding: 6px 8px; }
   .btn.quiet:hover { color: var(--ink); }
   .btn.warn { color: var(--pen); border-color: #ecb9bc; }
@@ -88,10 +90,10 @@
   .line, select.line, textarea.line { width: 100%; border: none; border-bottom: 1.5px solid var(--rule-strong); background: transparent;
     padding: 8px 2px; border-radius: 0; font-size: 16px; }
   .line:focus { outline: none; border-bottom-color: var(--board); box-shadow: 0 2px 0 var(--board); }
-  textarea.line { min-height: 72px; resize: vertical; border: 1.5px solid var(--rule); border-radius: 4px; padding: 10px; }
+  textarea.line { min-height: 72px; resize: vertical; border: 1.5px solid var(--rule); border-radius: 8px; padding: 10px; }
   textarea.line:focus { border-color: var(--board); box-shadow: none; }
-  .box { width: 100%; border: 1px solid var(--rule-strong); border-radius: 4px; padding: 8px 10px; background: #fff; }
-  .box:focus { outline: none; border-color: var(--board); box-shadow: 0 0 0 3px rgba(30, 77, 63, .15); }
+  .box { width: 100%; border: 1px solid var(--rule-strong); border-radius: 8px; padding: 8px 10px; background: #fff; }
+  .box:focus { outline: none; border-color: var(--board); box-shadow: 0 0 0 3px rgba(31, 72, 200, .15); }
   .hint { font-size: 13px; color: var(--ink-soft); margin-top: var(--s1); }
   .split { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s5); }
   input[type=file].line { font-size: 14px; padding: 10px 2px; }
@@ -100,10 +102,10 @@
   /* 학생: 수행평가 고르기 (라디오 목록) */
   .choices { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
   .choice { display: flex; gap: var(--s4); align-items: flex-start; padding: var(--s4) var(--s2); border-bottom: 1px solid var(--rule); cursor: pointer; }
-  .choice:hover { background: #f6f9f7; }
+  .choice:hover { background: var(--tint-2); }
   .choice input { margin-top: 5px; accent-color: var(--board); width: 18px; height: 18px; }
   .choice .t { font-weight: 600; font-size: 16px; }
-  .choice[data-on="true"] { background: #f1f7f3; }
+  .choice[data-on="true"] { background: var(--tint); box-shadow: inset 3px 0 0 var(--board); }
   .writing { border: none; border-top: 1.5px solid var(--rule-strong); margin: var(--s6) 0 0; padding: var(--s4) 0 0; }
   .writing legend { font-family: var(--serif); font-weight: 700; font-size: 18px; padding-right: var(--s3); }
   textarea.write { min-height: 150px; line-height: 1.7; }
@@ -118,50 +120,50 @@
   .receipt dt, .receipt dd { padding: var(--s3) 0; border-bottom: 1px solid var(--rule); margin: 0; }
   .receipt dt { color: var(--ink-soft); font-size: 14px; }
   .receipt dd { font-weight: 600; word-break: break-all; }
-  .stamp { position: absolute; top: 22px; right: 22px; width: 96px; height: 96px; border: 4px solid var(--pen); border-radius: 50%;
-    color: var(--pen); display: grid; place-items: center; font-family: var(--serif); font-weight: 700; font-size: 26px;
-    transform: rotate(-12deg); opacity: .88; box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 5px var(--pen);
+  .stamp { position: absolute; top: 22px; right: 22px; width: 96px; height: 96px; border: 4px solid var(--board); border-radius: 50%;
+    color: var(--board); display: grid; place-items: center; font-family: var(--serif); font-weight: 700; font-size: 26px;
+    transform: rotate(-12deg); opacity: .88; box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 5px var(--board);
     animation: stamp .45s cubic-bezier(.2, 1.6, .4, 1) both .15s; }
   @keyframes stamp { from { transform: rotate(-12deg) scale(1.8); opacity: 0; } to { transform: rotate(-12deg) scale(1); opacity: .88; } }
 
   /* 교사: 수행평가 장부 (요약) */
-  .ledger { width: 100%; border-collapse: collapse; background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; }
+  .ledger { width: 100%; border-collapse: collapse; background: var(--sheet); border: 1px solid var(--rule); border-radius: 12px; overflow: hidden; }
   .ledger td { padding: var(--s4); border-bottom: 1px solid var(--rule); vertical-align: middle; }
   .ledger tr:last-child td { border-bottom: none; }
-  .ledger .no { width: 56px; font-family: var(--serif); font-size: 22px; color: var(--ink-soft); text-align: center; }
+  .ledger .no { width: 56px; font-size: 18px; font-weight: 600; color: var(--rule-strong); text-align: center; }
   .ledger .t { font-weight: 600; font-size: 16px; }
   .ledger .count { text-align: right; white-space: nowrap; }
-  .ledger .count b { font-family: var(--serif); font-size: 28px; font-weight: 700; }
+  .ledger .count b { font-size: 30px; font-weight: 600; letter-spacing: -0.03em; }
   .ledger .gauge { width: 30%; min-width: 140px; }
-  .gauge-bar { height: 6px; background: #e3eae6; border-radius: 3px; overflow: hidden; }
-  .gauge-bar i { display: block; height: 100%; background: var(--board); }
-  .state { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 3px; margin-left: var(--s2); vertical-align: 2px; }
-  .state.open { background: #dcefe5; color: var(--board); }
-  .state.closed { background: #e6e9e8; color: var(--ink-soft); }
+  .gauge-bar { height: 8px; background: #e8ecf4; border-radius: 4px; overflow: hidden; }
+  .gauge-bar i { display: block; height: 100%; background: var(--board); border-radius: 4px; }
+  .state { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 9px; border-radius: 999px; margin-left: var(--s2); vertical-align: 2px; }
+  .state.open { background: var(--tint); color: var(--board); }
+  .state.closed { background: #eef0f4; color: var(--ink-soft); }
   .state.school { background: none; border: 1px solid var(--rule-strong); color: var(--ink-soft); font-weight: 500; }
 
   /* 교사: 학교 고르기 (겸임) */
-  .school-pick { display: inline-flex; border: 1px solid var(--rule-strong); border-radius: 4px; overflow: hidden; margin-bottom: var(--s4); background: var(--sheet); flex-wrap: wrap; }
+  .school-pick { display: inline-flex; border: 1px solid var(--rule-strong); border-radius: 8px; overflow: hidden; margin-bottom: var(--s4); background: var(--sheet); flex-wrap: wrap; }
   .school-pick button { border: none; background: none; padding: 8px 18px; cursor: pointer; font-weight: 500; color: var(--ink-soft); }
   .school-pick button + button { border-left: 1px solid var(--rule-strong); }
   .school-pick button[aria-pressed="true"] { background: var(--board); color: #fff; }
 
   /* 교사: 반 인덱스 탭 */
   .index-tabs { display: flex; gap: 2px; flex-wrap: wrap; margin-top: var(--s6); padding-left: var(--s2); }
-  .index-tabs button { border: 1px solid var(--rule); border-bottom: none; background: #e2e9e5; padding: 8px 16px; border-radius: 6px 6px 0 0;
+  .index-tabs button { border: 1px solid var(--rule); border-bottom: none; background: #eceff5; padding: 8px 16px; border-radius: 8px 8px 0 0;
     cursor: pointer; font-weight: 500; color: var(--ink-soft); position: relative; top: 1px; }
-  .index-tabs button[aria-selected="true"] { background: var(--sheet); color: var(--ink); font-weight: 700; }
-  .roll-wrap { background: var(--sheet); border: 1px solid var(--rule); border-radius: 0 6px 6px 6px; overflow-x: auto; }
+  .index-tabs button[aria-selected="true"] { background: var(--sheet); color: var(--board); font-weight: 700; box-shadow: inset 0 2px 0 var(--board); }
+  .roll-wrap { background: var(--sheet); border: 1px solid var(--rule); border-radius: 0 12px 12px 12px; overflow-x: auto; }
 
   /* 교사: 출석부 표 */
   table.roll { border-collapse: collapse; width: 100%; }
   .roll th, .roll td { border-bottom: 1px solid var(--rule); padding: 6px 14px; text-align: left; white-space: nowrap; }
-  .roll th { font-size: 13px; font-weight: 600; color: var(--ink-soft); background: #f7faf8; position: sticky; top: 0; border-bottom: 1.5px solid var(--rule-strong); }
+  .roll th { font-size: 13px; font-weight: 600; color: var(--ink-soft); background: #f8fafd; position: sticky; top: 0; border-bottom: 1.5px solid var(--rule-strong); }
   .roll td + td, .roll th + th { border-left: 1px solid var(--rule); }
   .roll .n { width: 52px; text-align: right; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
   .roll .name { min-width: 84px; font-weight: 500; }
-  .roll tfoot td { border-top: 1.5px solid var(--rule-strong); border-bottom: none; font-weight: 600; background: #f7faf8; }
-  .roll tbody tr:hover td { background: #f8fbf9; }
+  .roll tfoot td { border-top: 1.5px solid var(--rule-strong); border-bottom: none; font-weight: 600; background: #f8fafd; }
+  .roll tbody tr:hover td { background: var(--tint-2); }
   .roll a { font-weight: 600; }
 
   /* 채점 표시 칸 */
@@ -170,7 +172,7 @@
   .mark svg { width: 24px; height: 24px; flex: none; }
   .mark.done, .mark.late { color: var(--ink); }
   .mark.none .dash { width: 24px; text-align: center; color: var(--rule-strong); }
-  .mark:hover { background: #eef4f0; }
+  .mark:hover { background: var(--tint); }
   .mark.fresh { background: linear-gradient(transparent 20%, var(--highlight) 20%, var(--highlight) 85%, transparent 85%) no-repeat;
     background-size: 100% 100%; animation: swipe .7s ease-out both; }
   @keyframes swipe { from { background-size: 0% 100%; } to { background-size: 100% 100%; } }
@@ -187,7 +189,7 @@
   /* 목록 (수행평가 관리) */
   .list { list-style: none; margin: var(--s4) 0 0; padding: 0; border-top: 1px solid var(--rule); }
   .list li { display: flex; gap: var(--s4); padding: var(--s4) 0; border-bottom: 1px solid var(--rule); align-items: flex-start; }
-  .list .ord { font-family: var(--serif); font-size: 22px; color: var(--ink-soft); width: 32px; text-align: center; line-height: 1.2; }
+  .list .ord { font-size: 18px; font-weight: 600; color: var(--rule-strong); width: 32px; text-align: center; line-height: 1.2; }
   .list .t { font-weight: 600; font-size: 16px; }
   .desc { white-space: pre-wrap; }
 
@@ -199,16 +201,16 @@
   .empty .btn { margin-top: var(--s3); }
 
   /* 제출 이력 (모달) */
-  .modal { position: fixed; inset: 0; background: rgba(20, 38, 32, .5); display: flex; align-items: flex-start; justify-content: center;
+  .modal { position: fixed; inset: 0; background: rgba(18, 26, 48, .42); display: flex; align-items: flex-start; justify-content: center;
     padding: 6vh var(--s4) var(--s4); z-index: 50; overflow-y: auto; }
-  .modal-box { background: var(--sheet); border-radius: 6px; width: 100%; max-width: 580px; padding: var(--s6); border-top: 6px solid var(--board); }
+  .modal-box { background: var(--sheet); border-radius: 16px; width: 100%; max-width: 580px; padding: var(--s6); box-shadow: 0 24px 60px rgba(18, 26, 48, .22); }
   .modal-box.wide { max-width: 860px; }
   /* 수행평가 편집: 글 작성 양식, 채점 기준 */
   .builder { margin-top: var(--s5); padding-top: var(--s4); border-top: 1.5px solid var(--rule-strong); }
   .builder h3 { font-family: var(--serif); font-size: 18px; margin: 0; }
   .builder .preset { width: auto; padding: 4px 8px; font-size: 14px; }
   .qlist { list-style: none; margin: var(--s3) 0; padding: 0; display: grid; gap: var(--s3); }
-  .qcard { border: 1px solid var(--rule); border-left: 4px solid var(--board); border-radius: 4px; padding: var(--s3) var(--s4); background: #fbfcfb; }
+  .qcard { border: 1px solid var(--rule); border-left: 3px solid var(--rule-strong); border-radius: 8px; padding: var(--s3) var(--s4); background: #fbfcfe; }
   .qcard .field { margin-top: var(--s3); }
   .qcard .row { align-items: center; gap: var(--s1); }
   .qno { font-family: var(--serif); font-size: 20px; font-weight: 700; color: var(--board); width: 28px; }
@@ -217,10 +219,10 @@
   textarea.mono-ish { min-height: 0; line-height: 1.6; background: #fff; }
   /* 채점 기준 편집: 평가요소 > 체크리스트 */
   .clist { list-style: none; margin: var(--s3) 0; padding: 0; display: grid; gap: var(--s3); }
-  .ccard { border: 1px solid var(--rule); border-left: 4px solid var(--pen); border-radius: 4px; padding: var(--s3) var(--s4); background: #fffdfb; }
+  .ccard { border: 1px solid var(--rule); border-left: 3px solid var(--board); border-radius: 8px; padding: var(--s3) var(--s4); background: var(--tint-2); }
   .ccard .row { align-items: center; gap: var(--s1); }
-  .ccard .qno { color: var(--pen); }
-  .ccard .sub { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--pen); min-width: 44px; text-align: right; }
+  .ccard .qno { color: var(--board); }
+  .ccard .sub { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--board); min-width: 44px; text-align: right; }
   .items { list-style: none; margin: var(--s2) 0 var(--s1) 28px; padding: 0; }
   .item { display: flex; align-items: center; gap: var(--s2); }
   .item .line { font-size: 15px; padding: 6px 2px; }
@@ -235,14 +237,14 @@
   .grade .crit .chk li.part::before { content: '△'; color: #b07a00; }
   .grade .crit .chk li.zero::before { content: '✗'; color: var(--pen); }
   /* 채점 */
-  .grade { margin-top: var(--s3); border: 1px solid var(--rule); border-radius: 4px; padding: var(--s3); background: #fbfcfb; }
+  .grade { margin-top: var(--s3); border: 1px solid var(--rule); border-radius: 10px; padding: var(--s3) var(--s4); background: #f8fafd; }
   .grade .row { align-items: center; gap: var(--s2); flex-wrap: wrap; }
   .grade .score-in { width: 84px; }
   .grade .crit { margin: var(--s2) 0 0; padding: 0; list-style: none; font-size: 13px; }
   .grade .crit li { padding: 4px 0; border-top: 1px dashed var(--rule); }
   .grade .crit b { font-variant-numeric: tabular-nums; }
   .grade textarea { min-height: 64px; font-size: 14px; }
-  .ai-tag { font-size: 11px; font-weight: 700; color: #6a4bc4; border: 1px solid #cfc2f0; border-radius: 3px; padding: 0 5px; }
+  .ai-tag { font-size: 11px; font-weight: 700; color: #5b3fc0; border: 1px solid #d6cdf3; border-radius: 999px; padding: 0 5px; }
   .score-tag { font-style: normal; font-size: 12px; font-weight: 700; color: var(--board); margin-left: 4px; font-variant-numeric: tabular-nums; }
   @media (max-width: 720px) {
     .qgrid { grid-template-columns: 1fr; gap: 0; }
@@ -274,8 +276,8 @@
   /* 피드백 표시: 빨간 펜으로 찍은 작은 점 */
   .fb-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--pen); margin-left: 2px; vertical-align: 1px; }
 
-  .toast { position: fixed; bottom: var(--s5); left: 50%; transform: translateX(-50%); background: var(--board); color: #fff; padding: 12px 20px;
-    border-radius: 6px; z-index: 60; font-size: 14px; max-width: calc(100vw - 32px); box-shadow: 0 8px 24px rgba(20, 38, 32, .25); }
+  .toast { position: fixed; bottom: var(--s5); left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 12px 20px;
+    border-radius: 10px; z-index: 60; font-size: 14px; max-width: calc(100vw - 32px); box-shadow: 0 12px 32px rgba(18, 26, 48, .25); }
   .toast.err { background: var(--pen); }
   .copyline { display: flex; gap: var(--s2); }
   .copyline input { flex: 1; }
@@ -400,7 +402,7 @@ const isLate = (sub, a) => !!(a && a.due_at && Date.parse(sub.submitted_at) > Da
 
 /* 빨간 펜 표시: 동그라미(제출), 세모(지각) */
 const PEN = {
-  done: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.5 3.2c4.9.2 8.6 3.9 8.3 8.9-.3 4.8-4.2 8.5-9 8.6-4.9.1-8.6-3.6-8.6-8.4 0-4.6 3.3-8.6 8.5-9.3 1.2-.1 2.6.1 3.6.5" fill="none" stroke="#d4202c" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  done: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.5 3.2c4.9.2 8.6 3.9 8.3 8.9-.3 4.8-4.2 8.5-9 8.6-4.9.1-8.6-3.6-8.6-8.4 0-4.6 3.3-8.6 8.5-9.3 1.2-.1 2.6.1 3.6.5" fill="none" stroke="#1f48c8" stroke-width="2.2" stroke-linecap="round"/></svg>',
   late: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6 21 19.6H3.2L12.3 3.9" fill="none" stroke="#d4202c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
 
