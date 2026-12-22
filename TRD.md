@@ -71,8 +71,9 @@ assessments  1 ──< submissions
 | due_at | timestamptz, null 허용 | 마감 일시 (지나면 `지각`) |
 | submit_type | text | 파일·링크 받기: `file` / `link` / `both`(둘 중 하나 이상) / `none`(받지 않음) |
 | questions | jsonb | 글 작성 양식. `[{ "q": 문항, "guide": 쓰는 요령, "template": 글 틀, "min": 최소 글자 수 }]` (예전 형식 `["문항"]`도 읽음). 비어 있으면 글을 받지 않음 (최대 10문항) |
-| rubric | text | 평가 기준. AI 채점에 그대로 쓰임. 열린 수행평가는 학생(anon)도 API로 읽을 수 있으므로 비밀 내용을 적지 않는다 |
-| max_score | int, null 허용 | 만점. 문항과 만점이 있어야 채점 기능이 켜짐 |
+| criteria | jsonb | 채점 기준. `[{ "name": 평가요소, "items": [{ "text": 세부 항목, "points": 배점 }] }]`. 있으면 AI가 세부 항목마다 충족 여부를 판단해 더함 |
+| rubric | text | AI에게 덧붙일 채점 원칙. criteria 가 비어 있는 예전 수행평가에서는 평가 기준 자체로 쓰임. 열린 수행평가는 학생(anon)도 API로 읽을 수 있으므로 비밀 내용을 적지 않는다 |
+| max_score | numeric(6,1), null 허용 | 만점. criteria 가 있으면 세부 항목 배점 합계로 자동 저장. 문항과 만점이 있어야 채점 기능이 켜짐 |
 | is_open | boolean | 제출 받는 중인지 |
 | sort_order | int | 표시 순서 |
 
@@ -149,8 +150,9 @@ create table public.assessments (
   due_at timestamptz,
   submit_type text not null default 'both' check (submit_type in ('file', 'link', 'both', 'none')),
   questions jsonb not null default '[]'::jsonb check (jsonb_typeof(questions) = 'array'),  -- 글 작성 양식
-  rubric text not null default '',                              -- 평가 기준 (AI 채점에 쓰임)
-  max_score int check (max_score between 1 and 1000),           -- 만점. null 이면 점수 안 매김
+  criteria jsonb not null default '[]'::jsonb check (jsonb_typeof(criteria) = 'array'), -- 채점 기준: 평가요소 > 세부 항목(배점)
+  rubric text not null default '',                              -- AI에게 덧붙일 채점 원칙
+  max_score numeric(6,1) check (max_score between 1 and 1000),  -- 만점. null 이면 점수 안 매김
   is_open boolean not null default false,
   sort_order int not null default 0,
   created_at timestamptz not null default now()
@@ -438,7 +440,22 @@ grant update (feedback, feedback_at, score, ai_score, ai_feedback, ai_detail, ai
   on public.submissions to authenticated;
 ```
 
+### 4.6 채점 기준(평가요소 > 세부 항목)이 없던 SQL을 이미 실행했다면
+
+기존 데이터는 지우지 않는다. 만점 10 은 10.0 으로 바뀔 뿐이다.
+
+```sql
+alter table public.assessments
+  add column if not exists criteria jsonb not null default '[]'::jsonb
+  check (jsonb_typeof(criteria) = 'array');
+alter table public.assessments alter column max_score type numeric(6,1);
+```
+
 ### 4.5 AI 채점 함수 (Edge Function `grade`)
+
+- 채점 기준(criteria)이 있으면 Gemini 는 세부 항목마다 `{id, score, reason}` 만 답하고, 합계와 만점 환산은 함수가 계산한다 (AI가 총점을 마음대로 정하지 않음).
+- 배점 합계가 만점과 다르면 `합계 ÷ 배점 합 × 만점` 으로 환산한다.
+- Gemini 가 503·429 를 주면 잠시 뒤 한 번 더, 그래도 안 되면 `gemini-3.5-flash-lite` 로 다시 시도한다.
 
 Gemini API 키를 index.html 에 넣으면 누구나 볼 수 있으므로, 키는 Supabase 서버 쪽 함수에만 둔다.
 

@@ -215,6 +215,25 @@
   .qgrid { display: grid; grid-template-columns: 1fr 140px; gap: var(--s4); }
   .qempty { padding: var(--s3) 0; }
   textarea.mono-ish { min-height: 0; line-height: 1.6; background: #fff; }
+  /* 채점 기준 편집: 평가요소 > 체크리스트 */
+  .clist { list-style: none; margin: var(--s3) 0; padding: 0; display: grid; gap: var(--s3); }
+  .ccard { border: 1px solid var(--rule); border-left: 4px solid var(--pen); border-radius: 4px; padding: var(--s3) var(--s4); background: #fffdfb; }
+  .ccard .row { align-items: center; gap: var(--s1); }
+  .ccard .qno { color: var(--pen); }
+  .ccard .sub { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--pen); min-width: 44px; text-align: right; }
+  .items { list-style: none; margin: var(--s2) 0 var(--s1) 28px; padding: 0; }
+  .item { display: flex; align-items: center; gap: var(--s2); }
+  .item .line { font-size: 15px; padding: 6px 2px; }
+  .item .pts { width: 64px; text-align: right; }
+  .box-mark { width: 14px; height: 14px; border: 1.5px solid var(--rule-strong); border-radius: 2px; flex: none; }
+  .clist + .btn { margin-bottom: var(--s2); }
+  /* 채점 결과: 체크 표시 */
+  .grade .crit .chk { margin: 2px 0 0 0; padding: 0; list-style: none; }
+  .grade .crit .chk li { border: none; padding: 1px 0 1px 20px; position: relative; }
+  .grade .crit .chk li::before { position: absolute; left: 0; font-weight: 700; }
+  .grade .crit .chk li.full::before { content: '✓'; color: var(--board); }
+  .grade .crit .chk li.part::before { content: '△'; color: #b07a00; }
+  .grade .crit .chk li.zero::before { content: '✗'; color: var(--pen); }
   /* 채점 */
   .grade { margin-top: var(--s3); border: 1px solid var(--rule); border-radius: 4px; padding: var(--s3); background: #fbfcfb; }
   .grade .row { align-items: center; gap: var(--s2); flex-wrap: wrap; }
@@ -227,8 +246,11 @@
   .score-tag { font-style: normal; font-size: 12px; font-weight: 700; color: var(--board); margin-left: 4px; font-variant-numeric: tabular-nums; }
   @media (max-width: 720px) {
     .qgrid { grid-template-columns: 1fr; gap: 0; }
-    .qcard .row .qno { flex: 1; }
-    .qcard .row input { flex-basis: 100%; order: 3; }
+    .items { margin-left: 0; }
+    .item { flex-wrap: wrap; }
+    .item .grow { flex-basis: calc(100% - 30px); }
+    .qcard .row .qno, .ccard .row .qno { flex: 1; }
+    .qcard .row input, .ccard .row input { flex-basis: 100%; order: 3; }
   }
   .modal-actions { display: flex; justify-content: flex-end; gap: var(--s2); margin-top: var(--s5); }
   .hist { margin-top: var(--s5); }
@@ -309,6 +331,12 @@ const qsOf = a => (Array.isArray(a?.questions) ? a.questions.map(toQ).filter(x =
 const writtenLen = (q, text) => Math.max(0, text.trim().length - q.template.trim().length);
 /* AI 채점을 쓸 수 있는 수행평가: 글 문항이 있고 만점이 정해져 있음 */
 const canGrade = a => !!a && qsOf(a).length > 0 && Number(a.max_score) > 0;
+/* 채점 기준: [{ name: 평가요소, items: [{ text: 세부 항목, points: 배점 }] }] */
+const critOf = a => (Array.isArray(a?.criteria) ? a.criteria : []).map(c => ({
+  name: String(c?.name || ''),
+  items: (Array.isArray(c?.items) ? c.items : []).map(i => ({ text: String(i?.text || ''), points: Math.max(0, Number(i?.points) || 0) })).filter(i => i.text),
+})).filter(c => c.name && c.items.length);
+const critTotal = cs => Math.round(cs.reduce((n, c) => n + c.items.reduce((m, i) => m + i.points, 0), 0) * 2) / 2;
 const fmtScore = v => (v == null || v === '' ? '' : String(Math.round(Number(v) * 10) / 10));
 /* 학생·교사에게 보일 '무엇을 내는지' 설명. 예: "파일 + 글 작성" */
 function submitDesc(a) {
@@ -430,7 +458,7 @@ function validateSubmission(a, c, p, hasFile) {
  * ===================================================================== */
 class DemoStore {
   constructor() {
-    this.key = 'suhang_demo_v5';
+    this.key = 'suhang_demo_v6';
     if (!localStorage.getItem(this.key)) this.reset();
   }
   _load() { return JSON.parse(localStorage.getItem(this.key)); }
@@ -451,10 +479,13 @@ class DemoStore {
         [{ q: '내가 만든 작품을 소개해 주세요.', guide: '무엇을, 왜 만들었는지 써 주세요.', template: '', min: 30 },
           { q: '만들면서 어려웠던 점과 해결한 방법은 무엇인가요?', guide: '아래 틀을 채워 쓰세요.', template: '어려웠던 점: \n해결한 방법: \n배운 점: ', min: 40 },
           { q: '다음에 더 해 보고 싶은 것은 무엇인가요?', guide: '', template: '', min: 10 }],
-        '- 작품 설명이 분명한가 (3점)\n- 어려움과 해결 과정을 구체적으로 썼는가 (4점)\n- 앞으로의 계획이 작품과 이어지는가 (3점)', 10],
-    ].forEach(([title, description, due, submit_type, is_open, school, questions = [], rubric = '', max_score = null], i) => db.assessments.push({
+        '맞춤법은 감점하지 않습니다.', 10, [
+          { name: '작품 설명', items: [{ text: '무엇을 만들었는지 썼다', points: 1 }, { text: '만든 이유를 썼다', points: 2 }] },
+          { name: '문제 해결 과정', items: [{ text: '어려웠던 점을 구체적으로 썼다', points: 2 }, { text: '해결 방법과 결과를 썼다', points: 2 }] },
+          { name: '성찰', items: [{ text: '다음 계획을 작품과 이어서 썼다', points: 3 }] }]],
+    ].forEach(([title, description, due, submit_type, is_open, school, questions = [], rubric = '', max_score = null, criteria = []], i) => db.assessments.push({
       id: id(), year, semester, school, title, description, due_at: new Date(due).toISOString(), submit_type, is_open,
-      questions, rubric, max_score, sort_order: i + 1, created_at: new Date().toISOString(),
+      questions, criteria, rubric, max_score, sort_order: i + 1, created_at: new Date().toISOString(),
     }));
     const sampleAnswers = [
       '버튼을 누르면 LED 색이 바뀌는 무드등을 만들었습니다. 밝기 센서 값에 따라 자동으로 켜지게 했습니다.',
@@ -585,13 +616,16 @@ class DemoStore {
     const s = db.submissions.find(x => x.id === id);
     const a = db.assessments.find(x => x.id === s?.assessment_id);
     if (!s || !canGrade(a) || !s.answers) throw new Error('채점할 글이 없습니다.');
-    const lines = (a.rubric || '').split('\n').map(l => l.replace(/^[-*\d.)\s]+/, '').trim()).filter(Boolean);
     const total = s.answers.reduce((n, x) => n + x.a.length, 0);
-    const rate = Math.min(1, 0.45 + total / 400);
-    const crit = (lines.length ? lines : ['평가 기준']).map(name => {
-      const max = Number((name.match(/(\d+(?:\.\d+)?)\s*점/) || [])[1]) || a.max_score / (lines.length || 1);
-      return { name, max, score: Math.round(max * rate * 2) / 2, reason: '(데모) 글 길이로 흉내 낸 점수입니다.' };
-    });
+    let k = 0;
+    const pick = pts => { const r = [1, 1, 0.5, 0][(total + k++) % 4]; return Math.round(pts * r * 2) / 2; };
+    const cs = critOf(a);
+    const crit = cs.length
+      ? cs.map(c => {
+        const items = c.items.map(i => ({ ...i, score: pick(i.points), reason: '(데모) 흉내 낸 판단입니다.' }));
+        return { name: c.name, max: c.items.reduce((n, i) => n + i.points, 0), score: items.reduce((n, i) => n + i.score, 0), items, reason: '' };
+      })
+      : [{ name: '전체', max: a.max_score, score: pick(a.max_score), reason: '(데모) 흉내 낸 점수입니다.' }];
     const ai_score = Math.min(a.max_score, crit.reduce((n, c) => n + c.score, 0));
     const res = {
       ai_score, ai_detail: { criteria: crit }, ai_at: new Date().toISOString(),
@@ -671,9 +705,9 @@ class SupaStore {
     this._ok(await this.sb.from('classes').delete().eq('id', id));
   }
   async saveAssessment(a) {
-    const { id, year, semester, school, title, description, due_at, submit_type, is_open, sort_order, questions, rubric, max_score } = a;
+    const { id, year, semester, school, title, description, due_at, submit_type, is_open, sort_order, questions, criteria, rubric, max_score } = a;
     const row = { year, semester, school: school || null, title, description, due_at, submit_type, is_open, sort_order,
-      questions: questions || [], rubric: rubric || '', max_score: max_score || null };
+      questions: questions || [], criteria: criteria || [], rubric: rubric || '', max_score: max_score || null };
     this._ok(id ? await this.sb.from('assessments').update(row).eq('id', id) : await this.sb.from('assessments').insert(row));
   }
   async insertAssessments(list) { this._ok(await this.sb.from('assessments').insert(list)); }
@@ -1257,11 +1291,17 @@ function gradeBlock(s, a, classId, no) {
       <span class="grow"></span>
       <button class="btn sm" ${busy ? 'disabled' : ''} onclick="runGrade(${s.id}, ${classId}, ${no})">${busy ? '채점하는 중' : s.ai_at ? 'AI로 다시 채점' : 'Gemini로 채점'}</button>
     </div>
-    ${crit.length ? `<ul class="crit">${crit.map(c => `<li><b>${fmtScore(c.score)} / ${fmtScore(c.max)}</b> ${esc(c.name)}<br><span class="soft">${esc(c.reason)}</span></li>`).join('')}</ul>` : ''}
+    ${crit.length ? `<ul class="crit">${crit.map(c => `<li><b>${fmtScore(c.score)} / ${fmtScore(c.max)}</b> ${esc(c.name)}
+      ${c.reason ? `<br><span class="soft">${esc(c.reason)}</span>` : ''}
+      ${Array.isArray(c.items) && c.items.length ? `<ul class="chk">${c.items.map(i => {
+        const st = i.score >= i.points ? 'full' : i.score > 0 ? 'part' : 'zero';
+        const word = { full: '충족', part: '일부 충족', zero: '미충족' }[st];
+        return `<li class="${st}"><span class="sr-only">${word}: </span>${esc(i.text)} <b>${fmtScore(i.score)}/${fmtScore(i.points)}</b>${i.reason ? `<br><span class="soft">${esc(i.reason)}</span>` : ''}</li>`;
+      }).join('')}</ul>` : ''}</li>`).join('')}</ul>` : ''}
     ${s.ai_at || s.ai_feedback ? `<div class="field" style="margin-top:var(--s3)"><label for="af-${s.id}">학생에게 줄 피드백 <span class="soft">(AI 초안, 고쳐 쓸 수 있음)</span></label>
       <textarea id="af-${s.id}" class="line" maxlength="2000">${esc(s.ai_feedback || '')}</textarea></div>` : ''}
     <div class="row" style="margin-top:var(--s2)">
-      <span class="hint grow">${s.ai_at ? `AI 채점 ${fmtDate(s.ai_at, true)}. 참고용이니 확인 후 점수를 저장하세요.` : '점수를 직접 적거나 AI 채점을 먼저 받아 보세요.'}</span>
+      <span class="hint grow">${s.ai_at ? `AI 채점 ${fmtDate(s.ai_at, true)}. 참고용이니 확인 후 점수를 저장하세요.` : '점수를 직접 적거나, AI 채점을 누르면 항목별 판단과 학생 피드백 초안이 함께 나옵니다.'}</span>
       <button class="btn sm main" onclick="saveGrade(${s.id}, ${classId}, ${no})">점수 저장</button></div>
   </div>`;
 }
@@ -1395,16 +1435,21 @@ function editAssessment(id) {
       <button type="button" class="btn sm" onclick="addQ()">문항 추가</button>
     </section>
     <section class="builder" aria-labelledby="rb-title">
-      <h3 id="rb-title">채점 기준 <span class="soft">(선택)</span></h3>
+      <div class="head-row"><h3 class="grow" id="rb-title">채점 기준 <span class="soft">(선택)</span></h3>
+        <button type="button" class="btn quiet sm" onclick="critExample()">예시 넣기</button></div>
+      <p class="hint">평가요소마다 세부 항목과 배점을 적습니다. AI는 세부 항목마다 충족한 만큼 점수를 주고, 합계가 총점이 됩니다. 학생 화면에는 보이지 않습니다.</p>
+      <ol id="clist" class="clist"></ol>
+      <button type="button" class="btn sm" onclick="addCrit()">평가요소 추가</button>
       <div class="split">
         <div class="field"><label for="f-max">만점</label>
-          <input type="number" id="f-max" class="line" min="1" max="1000" step="1" value="${a.max_score || ''}" placeholder="예: 10"></div>
+          <input type="number" id="f-max" class="line" min="1" max="1000" step="1" value="${a.max_score || ''}" placeholder="예: 10">
+          <div class="hint" id="f-max-hint"></div></div>
         <div class="field"><span class="label">AI 채점</span>
-          <p class="hint" style="margin-top:6px">문항과 만점이 있으면 제출물마다 Gemini로 채점할 수 있습니다. 점수는 나중에 고칠 수 있습니다.</p></div>
+          <p class="hint" style="margin-top:6px">글 문항과 만점이 있으면 제출물마다 Gemini로 채점할 수 있습니다. 점수는 확인 후 고쳐서 저장합니다.</p></div>
       </div>
-      <div class="field"><label for="f-rubric">평가 기준</label>
-        <textarea id="f-rubric" class="line" rows="5" maxlength="3000" placeholder="- 작품 설명이 분명한가 (3점)&#10;- 문제 해결 과정을 구체적으로 썼는가 (4점)&#10;- 맞춤법과 문장이 자연스러운가 (3점)">${esc(a.rubric || '')}</textarea>
-        <div class="hint">한 줄에 한 항목, 항목마다 배점을 적으면 AI가 항목별 점수와 이유를 함께 줍니다. 학생 화면에는 보이지 않습니다.</div></div>
+      <div class="field"><label for="f-rubric">AI에게 덧붙일 말 <span class="soft">(선택)</span></label>
+        <textarea id="f-rubric" class="line" rows="3" maxlength="3000" placeholder="예: 맞춤법은 감점하지 않습니다. 중학교 1학년 수준으로 너그럽게 봐 주세요.">${esc(a.rubric || '')}</textarea>
+        <div class="hint">세부 항목으로 다 적기 어려운 채점 원칙을 적습니다.</div></div>
     </section>
     <div class="split">
       <div class="field"><label for="f-order">순서</label><input type="number" id="f-order" class="line" min="0" value="${a.sort_order}"></div>
@@ -1413,12 +1458,14 @@ function editAssessment(id) {
     <div class="modal-actions"><button class="btn quiet" onclick="closeModal()">취소</button>
       <button class="btn main" onclick="saveAssessmentForm(${id || 'null'})">저장</button></div>`, 'wide');
   F.qs = qsOf(a);
+  F.crit = critOf(a);
   drawQs();
+  drawCrit();
   $('#f-title').focus();
 }
 
 /* ---------- 글 작성 양식 만들기 ---------- */
-const F = { qs: [] };
+const F = { qs: [], crit: [] };
 const MAX_QS = 10;
 const PRESETS = {
   '성찰 일지': [
@@ -1486,6 +1533,86 @@ function applyPreset(name) {
   drawQs();
 }
 
+/* ---------- 채점 기준: 평가요소 > 세부 항목(체크리스트) ---------- */
+const MAX_CRIT = 8, MAX_ITEMS = 8;
+function readCrit() {
+  F.crit = F.crit.map((c, ci) => ({
+    name: $(`#c-n-${ci}`).value.trim(),
+    items: c.items.map((_, ii) => ({ text: $(`#c-t-${ci}-${ii}`).value.trim(), points: Math.max(0, Number($(`#c-p-${ci}-${ii}`).value) || 0) })),
+  }));
+}
+function drawCrit() {
+  $('#clist').innerHTML = F.crit.length ? F.crit.map((c, ci) => `
+    <li class="ccard">
+      <div class="row"><span class="qno">${ci + 1}</span>
+        <label class="sr-only" for="c-n-${ci}">${ci + 1}번 평가요소 이름</label>
+        <input id="c-n-${ci}" class="line grow" maxlength="100" placeholder="평가요소. 예: 문제 해결 과정" value="${esc(c.name)}">
+        <span class="sub" id="c-sum-${ci}"></span>
+        <button type="button" class="btn quiet sm" onclick="delCrit(${ci})" aria-label="${ci + 1}번 평가요소 삭제">삭제</button></div>
+      <ul class="items">${c.items.map((it, ii) => `
+        <li class="item">
+          <span class="box-mark" aria-hidden="true"></span>
+          <label class="sr-only" for="c-t-${ci}-${ii}">세부 항목</label>
+          <input id="c-t-${ci}-${ii}" class="line grow" maxlength="200" placeholder="세부 항목. 예: 오류의 원인을 분석해 썼다" value="${esc(it.text)}">
+          <label class="sr-only" for="c-p-${ci}-${ii}">배점</label>
+          <input id="c-p-${ci}-${ii}" type="number" class="line pts" min="0" max="1000" step="0.5" value="${it.points || ''}" placeholder="점" oninput="updateCritSum()">
+          <span class="soft small">점</span>
+          <button type="button" class="btn quiet sm" onclick="delItem(${ci}, ${ii})" aria-label="세부 항목 삭제">빼기</button>
+        </li>`).join('')}</ul>
+      <button type="button" class="btn quiet sm" onclick="addItem(${ci})">세부 항목 추가</button>
+    </li>`).join('') : '<li class="soft small qempty">평가요소가 없습니다. 없으면 만점만 정하고 AI가 전체적으로 채점합니다.</li>';
+  updateCritSum();
+}
+/* 평가요소별 소계와 만점 자동 합산 */
+function updateCritSum() {
+  let total = 0, any = false;
+  F.crit.forEach((c, ci) => {
+    const sub = c.items.reduce((n, _, ii) => n + (Number($(`#c-p-${ci}-${ii}`)?.value) || 0), 0);
+    total += sub; any = true;
+    const el = $('#c-sum-' + ci); if (el) el.textContent = `${fmtScore(sub)}점`;
+  });
+  const max = $('#f-max'), hint = $('#f-max-hint');
+  if (any && total > 0) {
+    max.value = fmtScore(total); max.readOnly = true;
+    hint.textContent = '세부 항목 배점의 합계로 자동 계산됩니다.';
+  } else { max.readOnly = false; hint.textContent = ''; }
+}
+function addCrit() {
+  readCrit();
+  if (F.crit.length >= MAX_CRIT) return toast(`평가요소는 ${MAX_CRIT}개까지 만들 수 있습니다.`, 'err');
+  F.crit.push({ name: '', items: [{ text: '', points: 0 }] });
+  drawCrit();
+  $('#c-n-' + (F.crit.length - 1)).focus();
+}
+function delCrit(ci) {
+  readCrit();
+  if ((F.crit[ci].name || F.crit[ci].items.some(i => i.text)) && !confirm(`${ci + 1}번 평가요소를 지울까요?`)) return;
+  F.crit.splice(ci, 1); drawCrit();
+}
+function addItem(ci) {
+  readCrit();
+  if (F.crit[ci].items.length >= MAX_ITEMS) return toast(`세부 항목은 ${MAX_ITEMS}개까지 만들 수 있습니다.`, 'err');
+  F.crit[ci].items.push({ text: '', points: 0 });
+  drawCrit();
+  $(`#c-t-${ci}-${F.crit[ci].items.length - 1}`).focus();
+}
+function delItem(ci, ii) {
+  readCrit();
+  F.crit[ci].items.splice(ii, 1);
+  if (!F.crit[ci].items.length) F.crit[ci].items.push({ text: '', points: 0 });
+  drawCrit();
+}
+function critExample() {
+  readCrit();
+  if (F.crit.some(c => c.name) && !confirm('지금 채점 기준을 예시로 바꿀까요?')) return;
+  F.crit = [
+    { name: '내용 이해', items: [{ text: '작품이 무엇이고 왜 만들었는지 설명했다', points: 2 }, { text: '작품의 동작을 순서대로 설명했다', points: 2 }] },
+    { name: '문제 해결 과정', items: [{ text: '어려웠던 점을 구체적으로 썼다', points: 2 }, { text: '원인을 분석해 썼다', points: 1 }, { text: '해결 방법과 결과를 썼다', points: 1 }] },
+    { name: '성찰', items: [{ text: '배운 점이나 앞으로의 계획을 작품과 이어서 썼다', points: 2 }] },
+  ];
+  drawCrit();
+}
+
 async function saveAssessmentForm(id) {
   const title = $('#f-title').value.trim();
   if (!title) return toast('제목을 입력하세요.', 'err');
@@ -1493,10 +1620,16 @@ async function saveAssessmentForm(id) {
   const questions = F.qs.filter(q => q.q || q.template || q.guide);
   if (questions.some(q => !q.q)) return toast('문항 글이 빈 칸이 있습니다. 문항을 쓰거나 지워 주세요.', 'err');
   if ($('#f-type').value === 'none' && !questions.length) return toast('파일·링크를 받지 않으면 글 작성 문항을 하나 이상 만들어 주세요.', 'err');
-  const max = $('#f-max').value ? Math.floor(Number($('#f-max').value)) : null;
-  if (max != null && !(max >= 1 && max <= 1000)) return toast('만점은 1에서 1000 사이로 적어 주세요.', 'err');
+  readCrit();
+  const criteria = F.crit.map(c => ({ ...c, items: c.items.filter(i => i.text || i.points) })).filter(c => c.name || c.items.length);
+  const bad = criteria.findIndex(c => !c.name || !c.items.length || c.items.some(i => !i.text || !(i.points > 0)));
+  if (bad >= 0) return toast(`${bad + 1}번 평가요소를 확인해 주세요. 이름, 세부 항목 글, 0보다 큰 배점이 모두 있어야 합니다.`, 'err');
+  const total = critTotal(criteria);
+  const max = criteria.length ? total : ($('#f-max').value ? Math.round(Number($('#f-max').value) * 2) / 2 : null);
+  if (max != null && !(max >= 1 && max <= 1000)) return toast('만점은 1에서 1000 사이여야 합니다.', 'err');
+  if (criteria.length && !questions.length) return toast('채점 기준은 글 작성 문항이 있을 때만 쓸 수 있습니다. 문항을 먼저 만들어 주세요.', 'err');
   const row = {
-    questions, rubric: $('#f-rubric').value.trim(), max_score: max,
+    questions, criteria, rubric: $('#f-rubric').value.trim(), max_score: max,
     id, year: T.term.year, semester: T.term.semester, school: $('#f-school').value || null, title, description: $('#f-desc').value.trim(),
     due_at: fromLocalInput($('#f-due').value), submit_type: $('#f-type').value, is_open: $('#f-open').checked,
     sort_order: Number($('#f-order').value) || 0,
@@ -1534,7 +1667,7 @@ async function doCopy() {
     await store.insertAssessments(src.map(a => ({
       year: T.term.year, semester: T.term.semester, school: a.school || null, title: a.title, description: a.description,
       due_at: null, submit_type: a.submit_type, is_open: false, sort_order: a.sort_order, questions: qsOf(a),
-      rubric: a.rubric || '', max_score: a.max_score || null,
+      rubric: a.rubric || '', max_score: a.max_score || null, criteria: critOf(a),
     })));
     closeModal(); await loadTerm(); drawAssess(); toast(`수행평가 ${src.length}개를 가져왔습니다.`);
   } catch (e) { toast(e.message, 'err'); }

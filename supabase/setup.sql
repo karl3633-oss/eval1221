@@ -30,8 +30,9 @@ create table public.assessments (
   due_at timestamptz,
   submit_type text not null default 'both' check (submit_type in ('file', 'link', 'both', 'none')),
   questions jsonb not null default '[]'::jsonb check (jsonb_typeof(questions) = 'array'),  -- 글 작성 양식
-  rubric text not null default '',                              -- 평가 기준 (AI 채점에 쓰임)
-  max_score int check (max_score between 1 and 1000),           -- 만점. null 이면 점수 안 매김
+  criteria jsonb not null default '[]'::jsonb check (jsonb_typeof(criteria) = 'array'), -- 채점 기준: 평가요소 > 세부 항목(배점)
+  rubric text not null default '',                              -- AI에게 덧붙일 채점 원칙
+  max_score numeric(6,1) check (max_score between 1 and 1000),  -- 만점. null 이면 점수 안 매김
   is_open boolean not null default false,
   sort_order int not null default 0,
   created_at timestamptz not null default now()
