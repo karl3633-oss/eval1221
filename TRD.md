@@ -119,7 +119,7 @@ assessments  1 ──< submissions
 
 ## 4. SQL (마이그레이션)
 
-Supabase SQL Editor에서 그대로 실행하거나, 마이그레이션으로 적용한다.
+Supabase SQL Editor에서 그대로 실행하거나, 마이그레이션으로 적용한다. 같은 내용이 [supabase/setup.sql](supabase/setup.sql)에 파일로 있다.
 
 ```sql
 -- ========== 테이블 ==========
@@ -376,6 +376,9 @@ create policy "교사 파일 읽기" on storage.objects
 create policy "교사 파일 삭제" on storage.objects
   for delete to authenticated
   using (bucket_id = 'submissions' and (select public.is_teacher()));
+
+-- 번호 자동 증가 권한 (새 프로젝트에서 자동 권한 부여를 끈 경우 대비)
+grant usage on all sequences in schema public to authenticated;
 ```
 
 ### 4.1 학교 항목이 없던 예전 SQL을 이미 실행했다면

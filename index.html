@@ -608,6 +608,21 @@ class DemoStore {
 /* =====================================================================
  * 데이터 계층 2: Supabase
  * ===================================================================== */
+/* Supabase 로그인 오류를 원인별 안내로 바꿈 */
+function loginErrorText(err) {
+  const code = err.code || '', msg = (err.message || '').toLowerCase();
+  if (code === 'email_not_confirmed' || msg.includes('not confirmed'))
+    return '이메일 인증이 안 된 계정입니다. Supabase Authentication > Users에서 Auto Confirm을 체크해 계정을 다시 만들어 주세요.';
+  if (code === 'invalid_credentials' || msg.includes('invalid login'))
+    return '이메일 또는 비밀번호가 틀렸습니다. 대소문자와 앞뒤 공백을 확인해 주세요.';
+  if (code.includes('rate_limit') || err.status === 429)
+    return '로그인 시도가 너무 많습니다. 몇 분 뒤 다시 해 주세요.';
+  if (code === 'user_banned') return '사용이 막힌 계정입니다.';
+  if (msg.includes('failed to fetch') || msg.includes('network'))
+    return '서버에 연결하지 못했습니다. 인터넷 연결과 CONFIG의 SUPABASE_URL을 확인해 주세요.';
+  return err.message || '알 수 없는 오류';
+}
+
 class SupaStore {
   constructor() {
     this.sb = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_KEY);
@@ -622,8 +637,8 @@ class SupaStore {
     return { email: data.session.user.email };
   }
   async signIn(email, password) {
-    const { error } = await this.sb.auth.signInWithPassword({ email, password });
-    if (error) throw new Error('로그인 실패: 이메일 또는 비밀번호를 확인하세요.');
+    const { error } = await this.sb.auth.signInWithPassword({ email: email.trim(), password });
+    if (error) throw new Error('로그인 실패: ' + loginErrorText(error));
   }
   async signOut() { await this.sb.auth.signOut(); }
   async listYears() {
