@@ -451,6 +451,16 @@ alter table public.assessments
 alter table public.assessments alter column max_score type numeric(6,1);
 ```
 
+### 4.7 학교별 수업 코드
+
+학생은 학교를 고르는 대신 교사가 정한 코드를 입력해 들어온다. 한 번 입력하면 그 기기(localStorage `suhang_school`)가 학교를 기억하고, `?code=코드` 가 붙은 학교 전용 링크로 들어오면 입력 없이 바로 그 학교 화면이 열린다.
+
+- `school_codes(school, code)` 표는 교사만 읽고 고친다. 학생(anon)은 표를 읽을 수 없고, `school_by_code(코드)` 로 학교 이름만, `school_codes_enabled()` 로 코드 사용 여부만 알 수 있다.
+- 코드가 하나도 없으면 예전처럼 학교를 고른다. 코드를 쓰는 동안 코드가 없는 학교, 학교 이름이 빈 반의 학생은 들어올 수 없다 (교사 화면에 경고가 뜸).
+- 학교 구분용이다. 반 목록과 열린 수행평가는 여전히 링크만 알면 API로 읽을 수 있으므로 외부인 차단 수단은 아니다.
+
+SQL은 [supabase/school_codes.sql](supabase/school_codes.sql) 에 있다.
+
 ### 4.5 AI 채점 함수 (Edge Function `grade`)
 
 - 채점 기준(criteria)이 있으면 Gemini 는 세부 항목마다 `{id, score, reason}` 만 답하고, 합계와 만점 환산은 함수가 계산한다 (AI가 총점을 마음대로 정하지 않음).

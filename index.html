@@ -281,6 +281,17 @@
   .toast.err { background: var(--pen); }
   .copyline { display: flex; gap: var(--s2); }
   .copyline input { flex: 1; }
+  /* 수업 코드 */
+  .code-form { display: flex; gap: var(--s2); margin-top: var(--s4); }
+  .code-in { flex: 1; min-width: 0; font-size: 20px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; padding: 10px 14px; }
+  .code-in::placeholder { letter-spacing: 0; font-weight: 400; text-transform: none; }
+  .code-err { color: var(--pen); min-height: 1.4em; }
+  .codes { margin-top: var(--s4); border-top: 1px solid var(--rule); }
+  .code-row { padding: var(--s3) 0; border-bottom: 1px solid var(--rule); }
+  .code-row .row { gap: var(--s2); }
+  .code-row .t { font-weight: 600; min-width: 120px; }
+  .code-row .row .box { width: 160px; text-transform: uppercase; letter-spacing: .08em; }
+  .code-row .copyline { margin-top: var(--s2); }
 
   @media (max-width: 720px) {
     .board .inner, nav.menu, .page { padding-left: var(--s4); padding-right: var(--s4); }
@@ -546,6 +557,19 @@ class DemoStore {
   async listOpenAssessments() {
     return this._load().assessments.filter(a => a.is_open).sort((a, b) => b.year - a.year || b.semester - a.semester || a.sort_order - b.sort_order);
   }
+  /* 학교별 수업 코드: { 학교 이름: 코드 } */
+  async codesEnabled() { return Object.keys(this._load().school_codes || {}).length > 0; }
+  async schoolByCode(code) {
+    const m = this._load().school_codes || {}, c = String(code || '').trim().toUpperCase();
+    return Object.keys(m).find(s => m[s].toUpperCase() === c) || null;
+  }
+  async listSchoolCodes() { return { ...(this._load().school_codes || {}) }; }
+  async saveSchoolCode(school, code) {
+    const db = this._load(); db.school_codes = db.school_codes || {};
+    if (code && Object.entries(db.school_codes).some(([s, c]) => s !== school && c.toUpperCase() === code.toUpperCase())) throw new Error('다른 학교가 이미 쓰는 코드입니다.');
+    if (code) db.school_codes[school] = code; else delete db.school_codes[school];
+    this._save(db);
+  }
   async saveClass(c) { this._upsert('classes', c); }
   async insertClasses(list) { const db = this._load(); list.forEach(c => db.classes.push({ ...c, id: db.seq++ })); this._save(db); }
   async deleteClass(id) {
@@ -695,6 +719,22 @@ class SupaStore {
     return this._ok(await this.sb.from('assessments').select('*').eq('is_open', true)
       .order('year', { ascending: false }).order('semester', { ascending: false }).order('sort_order'));
   }
+  async codesEnabled() {
+    const { data, error } = await this.sb.rpc('school_codes_enabled');
+    return !error && data === true; // 함수가 없거나 실패하면 예전처럼 학교 고르기
+  }
+  async schoolByCode(code) { return this._ok(await this.sb.rpc('school_by_code', { p_code: String(code || '') })) || null; }
+  async listSchoolCodes() {
+    const rows = this._ok(await this.sb.from('school_codes').select('school, code'));
+    return Object.fromEntries(rows.map(r => [r.school, r.code]));
+  }
+  async saveSchoolCode(school, code) {
+    const r = code
+      ? await this.sb.from('school_codes').upsert({ school, code, updated_at: new Date().toISOString() })
+      : await this.sb.from('school_codes').delete().eq('school', school);
+    if (r.error?.code === '23505') throw new Error('다른 학교가 이미 쓰는 코드입니다.');
+    this._ok(r);
+  }
   async saveClass(c) {
     const { id, year, school, grade, name, student_count, sort_order } = c;
     const row = { year, school, grade, name, student_count, sort_order };
@@ -818,7 +858,7 @@ async function renderStudent() {
     <header class="board"><div class="inner"><h1 class="brand">정보 수행평가 제출함</h1></div></header>
     <main class="page slim" id="stu"><div class="empty">불러오는 중입니다.</div></main>`;
   try {
-    [S.assessments, S.classes] = await Promise.all([store.listOpenAssessments(), store.listClasses(null)]);
+    [S.assessments, S.classes, S.codes] = await Promise.all([store.listOpenAssessments(), store.listClasses(null), store.codesEnabled()]);
   } catch (e) {
     $('#stu').innerHTML = `<div class="sheet empty">수행평가 목록을 불러오지 못했습니다. 잠시 뒤 새로고침해 주세요.<p class="small">${esc(e.message)}</p></div>`;
     return;
@@ -830,16 +870,56 @@ async function renderStudent() {
   const years = new Set(S.assessments.map(a => a.year));
   S.classes = S.classes.filter(c => years.has(c.year));
   S.schools = schoolsOf(S.classes);
-  if (S.schools.length === 1) S.school = S.schools[0];
+  if (S.codes) {
+    /* 수업 코드 모드: 링크의 ?code= 나 이 기기에 기억한 학교로 바로 들어감 */
+    const urlCode = new URLSearchParams(location.search).get('code');
+    if (urlCode) {
+      const s = await store.schoolByCode(urlCode).catch(() => null);
+      if (s) localStorage.setItem(SCHOOL_KEY, s);
+    }
+    const saved = localStorage.getItem(SCHOOL_KEY);
+    S.school = saved && S.schools.includes(saved) ? saved : null;
+  } else if (S.schools.length === 1) S.school = S.schools[0];
   else if (!S.schools.includes(S.school)) S.school = null;
   drawStudentForm();
 }
 
+const SCHOOL_KEY = 'suhang_school';
 function pickAssessment(id) { S.aid = id; drawStudentForm(); $('#sform')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 function pickSchool(name) { S.school = name; S.aid = null; drawStudentForm(); }
+async function enterCode(ev) {
+  ev.preventDefault();
+  const v = $('#code-in').value.trim(), err = $('#code-err'), btn = ev.submitter || $('#code-go');
+  if (!v) { err.textContent = '수업 코드를 입력하세요.'; return; }
+  btn.disabled = true; err.textContent = '';
+  try {
+    const s = await store.schoolByCode(v);
+    if (!s) { err.textContent = '코드가 맞지 않습니다. 선생님께 받은 코드를 다시 확인하세요.'; $('#code-in').select(); return; }
+    localStorage.setItem(SCHOOL_KEY, s);
+    pickSchool(s);
+  } catch (e) { err.textContent = '확인하지 못했습니다. 잠시 뒤 다시 해 보세요.'; }
+  finally { btn.disabled = false; }
+}
+function resetCode() { localStorage.removeItem(SCHOOL_KEY); pickSchool(null); }
 
 function drawStudentForm() {
-  /* 1단계: 학교 고르기 (겸임 등으로 학교가 둘 이상일 때만) */
+  /* 1단계: 수업 코드 입력 (교사가 코드를 정했을 때) */
+  if (S.school === null && S.codes) {
+    $('#stu').innerHTML = `
+      <section class="sheet" aria-labelledby="code-title">
+        <h2 class="title" id="code-title">수업 코드를 입력하세요</h2>
+        <p class="soft">선생님이 알려 준 코드를 넣으면 우리 학교 수행평가가 나옵니다. 이 기기에서는 다음부터 묻지 않습니다.</p>
+        <form class="code-form" onsubmit="enterCode(event)" novalidate>
+          <label class="sr-only" for="code-in">수업 코드</label>
+          <input id="code-in" class="box code-in" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="수업 코드">
+          <button class="btn main" id="code-go">들어가기</button>
+        </form>
+        <p class="hint code-err" id="code-err" role="alert"></p>
+      </section>`;
+    $('#code-in').focus();
+    return;
+  }
+  /* 1단계: 학교 고르기 (코드를 안 쓰고, 겸임 등으로 학교가 둘 이상일 때) */
   if (S.school === null) {
     $('#stu').innerHTML = `
       <section class="sheet" aria-labelledby="school-title">
@@ -853,7 +933,10 @@ function drawStudentForm() {
   /* 2단계: 이 학교 대상 수행평가 고르기 */
   const open = S.assessments.filter(x => !x.school || x.school === S.school);
   if (!open.some(x => x.id === S.aid)) S.aid = open.length === 1 ? open[0].id : null;
-  const schoolBar = S.schools.length > 1
+  const schoolBar = S.codes
+    ? `<div class="row" style="margin-bottom:var(--s3)"><span class="grow soft">${esc(S.school)}</span>
+        <button type="button" class="btn quiet sm" onclick="resetCode()">다른 코드 입력</button></div>`
+    : S.schools.length > 1
     ? `<div class="row" style="margin-bottom:var(--s3)"><span class="grow soft">${esc(S.school || '학교 미지정')}</span>
         <button type="button" class="btn quiet sm" onclick="pickSchool(null)">학교 다시 고르기</button></div>` : '';
   if (!open.length) {
@@ -1747,6 +1830,12 @@ function drawShare() {
       <div class="copyline"><input type="text" class="box" readonly value="${esc(base + '?teacher')}" id="link-t" aria-label="교사용 링크"><button class="btn" onclick="copyLink('link-t')">링크 복사</button></div>
     </div>
     <div class="sheet">
+      <h3 class="sub">학교별 수업 코드</h3>
+      <p class="soft">코드를 정하면 학생은 학교를 고르는 대신 코드를 입력하고 들어옵니다. 한 번 입력한 기기는 기억합니다. 코드를 모두 지우면 예전처럼 학교를 고릅니다.</p>
+      <p class="hint">학교를 나누는 용도이고, 외부인을 막는 비밀번호는 아닙니다.</p>
+      <div id="codes" class="codes"><p class="soft" style="padding:var(--s3) 0">불러오는 중입니다.</p></div>
+    </div>
+    <div class="sheet">
       <h3 class="sub">현황을 엑셀로 저장</h3>
       <p class="soft">${termTitle()}의 반, 번호별 제출 현황(최신 제출 기준)을 CSV 파일로 내려받습니다.</p>
       <button class="btn" onclick="exportCsv()">CSV 내려받기</button>
@@ -1759,6 +1848,38 @@ function drawShare() {
         <button class="btn warn" onclick="deleteYear()">이 학년도 제출물 모두 지우기</button></div>
     </div>
     ${IS_DEMO ? `<div class="sheet"><h3 class="sub">데모 데이터</h3><button class="btn" onclick="store.reset(); location.reload()">처음 상태로 되돌리기</button></div>` : ''}`;
+  drawCodes();
+}
+/* 학교별 수업 코드 편집 */
+async function drawCodes() {
+  const box = $('#codes'); if (!box) return;
+  let m;
+  try { m = await store.listSchoolCodes(); } catch (e) { box.innerHTML = `<p class="late-note">코드를 불러오지 못했습니다. ${esc(e.message)}</p>`; return; }
+  T.codeSchools = [...new Set([...schoolsOf(T.classes).filter(Boolean), ...Object.keys(m)])].sort((a, b) => a.localeCompare(b, 'ko'));
+  const base = location.href.split(/[?#]/)[0];
+  const any = Object.keys(m).length > 0;
+  const missing = T.codeSchools.filter(s => !m[s]);
+  const unnamed = T.classes.some(c => !c.school);
+  box.innerHTML = (T.codeSchools.length ? T.codeSchools.map((s, i) => `
+    <div class="code-row">
+      <div class="row"><span class="t">${esc(s)}</span>
+        <label class="sr-only" for="sc-${i}">${esc(s)} 수업 코드</label>
+        <input id="sc-${i}" class="box" maxlength="20" autocomplete="off" spellcheck="false" placeholder="코드 없음" value="${esc(m[s] || '')}">
+        <button class="btn sm" onclick="saveCode(${i})">저장</button></div>
+      ${m[s] ? `<div class="copyline"><input type="text" class="box small" readonly value="${esc(base + '?code=' + encodeURIComponent(m[s]))}" id="cl-${i}" aria-label="${esc(s)} 전용 링크">
+        <button class="btn sm" onclick="copyLink('cl-${i}')">이 학교 링크 복사</button></div>` : ''}
+    </div>`).join('') : '<p class="soft" style="padding:var(--s3) 0">반 구성에서 반마다 학교 이름을 적으면 여기에 학교가 나타납니다.</p>')
+    + (any && missing.length ? `<p class="late-note">${esc(missing.join(', '))}에 코드가 없습니다. 코드를 쓰는 동안 이 학교 학생은 들어올 수 없습니다.</p>` : '')
+    + (any && unnamed ? '<p class="late-note">학교 이름이 비어 있는 반이 있습니다. 코드를 쓰는 동안 그 반 학생은 들어올 수 없으니 반 구성에서 학교 이름을 적어 주세요.</p>' : '');
+}
+async function saveCode(i) {
+  const school = T.codeSchools[i], code = $('#sc-' + i).value.trim().toUpperCase();
+  if (code && !/^[0-9A-Z가-힣_-]{2,20}$/.test(code)) return toast('코드는 2~20자의 글자, 숫자, -, _ 로 적어 주세요. 띄어쓰기는 쓸 수 없습니다.', 'err');
+  try {
+    await store.saveSchoolCode(school, code);
+    toast(code ? `${school} 코드를 ${code}(으)로 정했습니다.` : `${school} 코드를 지웠습니다.`);
+    drawCodes();
+  } catch (e) { toast(e.message, 'err'); }
 }
 async function copyLink(id) {
   const v = $('#' + id).value;

@@ -261,3 +261,4 @@ create policy "교사 파일 삭제" on storage.objects
 
 -- 번호 자동 증가 권한 (새 프로젝트에서 자동 권한 부여를 끈 경우 대비)
 grant usage on all sequences in schema public to authenticated;
+-- 학교별 수업 코드는 supabase/school_codes.sql 을 이어서 실행 (TRD 4.7)
